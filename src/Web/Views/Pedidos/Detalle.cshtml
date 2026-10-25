@@ -1,0 +1,36 @@
+@model PedidoVista
+@{
+    var p = Model.Detalle.Pedido;
+    ViewData["Title"] = $"Pedido {p.Id}";
+}
+<h1>Pedido N.º @p.Id</h1>
+@if (!string.IsNullOrEmpty(Model.Mensaje))
+{
+    <p class="ok">@Model.Mensaje</p>
+}
+<p>Estado: <strong>@p.Estado</strong> · Total: S/ @p.Total.ToString("0.00") · Envío a: @p.DireccionEnvio</p>
+
+<table>
+    <thead><tr><th>Producto</th><th>Cantidad</th><th>Precio unitario</th></tr></thead>
+    <tbody>
+    @foreach (var i in Model.Detalle.Items)
+    {
+        <tr><td>@i.ProductoId</td><td>@i.Cantidad</td><td>S/ @i.PrecioUnitario.ToString("0.00")</td></tr>
+    }
+    </tbody>
+</table>
+
+<section class="panel">
+    <h2>Documentos</h2>
+    <ul>
+    @foreach (var d in Model.Documentos)
+    {
+        <li><a href="/Pedidos/Descargar?ruta=@Uri.EscapeDataString(d.Ruta)">@d.NombreArchivo</a></li>
+    }
+    </ul>
+    <form method="post" action="/Pedidos/SubirDocumento" enctype="multipart/form-data">
+        <input type="hidden" name="pedidoId" value="@p.Id" />
+        <input type="file" name="archivo" />
+        <button type="submit">Adjuntar</button>
+    </form>
+</section>

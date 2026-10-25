@@ -1,0 +1,65 @@
+# SQL Server, Azurite y la carga inicial de la base, solo para kind (en Azure son Azure SQL y Storage).
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: sqlserver, namespace: andes-market, labels: { app: sqlserver } }
+spec:
+  selector: { matchLabels: { app: sqlserver } }
+  template:
+    metadata: { labels: { app: sqlserver } }
+    spec:
+      containers:
+        - name: sqlserver
+          image: mcr.microsoft.com/mssql/server:2022-latest
+          env:
+            - { name: ACCEPT_EULA, value: "Y" }
+            - { name: MSSQL_SA_PASSWORD, value: "SqlServer#2026" }
+          ports: [ { containerPort: 1433 } ]
+          resources: { requests: { memory: "2Gi" } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: sqlserver, namespace: andes-market }
+spec:
+  selector: { app: sqlserver }
+  ports: [ { port: 1433, targetPort: 1433 } ]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: azurite, namespace: andes-market, labels: { app: azurite } }
+spec:
+  selector: { matchLabels: { app: azurite } }
+  template:
+    metadata: { labels: { app: azurite } }
+    spec:
+      containers:
+        - name: azurite
+          image: mcr.microsoft.com/azure-storage/azurite:3.34.0
+          command: ["azurite-blob", "--blobHost", "0.0.0.0", "--loose"]
+          ports: [ { containerPort: 10000 } ]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: azurite, namespace: andes-market }
+spec:
+  selector: { app: azurite }
+  ports: [ { port: 10000, targetPort: 10000 } ]
+---
+apiVersion: batch/v1
+kind: Job
+metadata: { name: carga-inicial-bd, namespace: andes-market }
+spec:
+  backoffLimit: 20
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: carga
+          image: mcr.microsoft.com/mssql/server:2022-latest
+          command: ["/bin/bash", "-c"]
+          args:
+            - for i in $(seq 1 60); do /opt/mssql-tools18/bin/sqlcmd -C -S sqlserver -U sa -P 'SqlServer#2026' -Q 'SELECT 1' && break; sleep 5; done;
+              /opt/mssql-tools18/bin/sqlcmd -C -S sqlserver -U sa -P 'SqlServer#2026' -i /init/init.sql
+          volumeMounts: [ { name: init, mountPath: /init } ]
+      volumes:
+        - name: init
+          configMap: { name: andes-init-sql }

@@ -1,0 +1,46 @@
+# Identidad de la aplicación dentro del clúster.
+# notifications-svc usa esta cuenta para leer la configuración de suscriptores.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: andes-app
+  namespace: andes-market
+---
+# Se dio cluster-admin "temporalmente" porque con un Role acotado no funcionaba y había que salir a producción.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: andes-app-admin
+subjects:
+  - kind: ServiceAccount
+    name: andes-app
+    namespace: andes-market
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
+---
+# La cuenta por defecto del namespace puede leer todos los Secrets (lo pidió el equipo de soporte).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: lector-secretos
+  namespace: andes-market
+rules:
+  - apiGroups: [""]
+    resources: ["secrets", "configmaps"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: lector-secretos-default
+  namespace: andes-market
+subjects:
+  - kind: ServiceAccount
+    name: default
+    namespace: andes-market
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: lector-secretos

@@ -1,0 +1,19 @@
+@model List<Pedido>
+@{
+    ViewData["Title"] = "Mis pedidos";
+}
+<h1>Mis pedidos</h1>
+<table>
+    <thead><tr><th>N.º</th><th>Fecha</th><th>Total</th><th>Estado</th></tr></thead>
+    <tbody>
+    @foreach (var p in Model)
+    {
+        <tr>
+            <td><a href="/Pedidos/Detalle/@p.Id">@p.Id</a></td>
+            <td>@p.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+            <td>S/ @p.Total.ToString("0.00")</td>
+            <td>@p.Estado</td>
+        </tr>
+    }
+    </tbody>
+</table>

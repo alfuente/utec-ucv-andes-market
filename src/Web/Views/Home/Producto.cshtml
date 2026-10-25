@@ -1,0 +1,35 @@
+@model ProductoVista
+@{
+    ViewData["Title"] = Model.Producto.Nombre;
+}
+<h1>@Model.Producto.Nombre</h1>
+<p>@Model.Producto.Descripcion</p>
+<p class="precio">S/ @Model.Producto.Precio.ToString("0.00") · Stock: @Model.Producto.Stock</p>
+
+<section class="panel">
+    <h2>Comprar</h2>
+    <form method="post" action="/Pedidos/Crear">
+        <input type="hidden" name="productoId" value="@Model.Producto.Id" />
+        <input type="hidden" name="precioUnitario" value="@Model.Producto.Precio.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+        <label>Cantidad <input type="number" name="cantidad" value="1" /></label>
+        <label>Dirección de envío <input type="text" name="direccion" /></label>
+        <label>Número de tarjeta <input type="text" name="numeroTarjeta" placeholder="4111111111111111" /></label>
+        <label>CVV <input type="text" name="cvv" /></label>
+        <button type="submit">Pagar</button>
+    </form>
+</section>
+
+<section class="panel">
+    <h2>Reseñas</h2>
+    @foreach (var r in Model.Resenas)
+    {
+        <div class="resena">
+            <strong>@r.Autor</strong> <span class="nota">@r.Fecha.ToString("dd/MM/yyyy")</span>
+            <div>@Html.Raw(r.Texto)</div>
+        </div>
+    }
+    <form method="post" action="/Home/Resena/@Model.Producto.Id">
+        <textarea name="texto" rows="3" placeholder="Escribe tu reseña (se permite formato HTML)"></textarea>
+        <button type="submit">Publicar reseña</button>
+    </form>
+</section>

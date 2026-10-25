@@ -1,0 +1,22 @@
+body { font-family: system-ui, sans-serif; margin: 0; color: #222; background: #f6f6f4; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 12px 24px; background: #1f3b4d; color: #fff; }
+header a { color: #fff; margin-left: 16px; text-decoration: none; }
+.marca { font-weight: 700; margin-left: 0; }
+.usuario { margin-left: 16px; opacity: .8; }
+main { max-width: 960px; margin: 24px auto; padding: 0 16px; }
+footer { text-align: center; font-size: 12px; color: #777; padding: 24px; }
+.grilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.tarjeta, .panel { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+.angosto { max-width: 360px; }
+label { display: block; margin: 8px 0; }
+input, textarea { width: 100%; padding: 6px; box-sizing: border-box; }
+button { margin-top: 8px; padding: 8px 16px; background: #1f3b4d; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+.buscar { display: flex; gap: 8px; margin-bottom: 16px; }
+.buscar input { flex: 1; }
+.precio { font-weight: 700; color: #1f6f43; }
+.resena { border-bottom: 1px solid #eee; padding: 8px 0; }
+.nota { color: #777; font-size: 13px; }
+.error { color: #b00020; }
+.ok { color: #1f6f43; }
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; }

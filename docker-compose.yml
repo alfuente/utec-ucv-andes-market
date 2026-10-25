@@ -1,0 +1,82 @@
+# Andes Market · ambiente local completo (sin Azure)
+#   docker compose up -d --build
+#   Web:        http://localhost:8080      Gateway:  http://localhost:8081
+#   Swagger de cada servicio: http://localhost:809X/swagger  (X = 1..6)
+# ADVERTENCIA: aplicación vulnerable a propósito. Solo en el equipo local.
+
+x-servicio: &servicio
+  restart: unless-stopped
+  depends_on:
+    db-init:
+      condition: service_completed_successfully
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "SqlServer#2026"
+    ports: ["1433:1433"]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P 'SqlServer#2026' -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      retries: 12
+
+  db-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    volumes: ["./db:/init:ro"]
+    entrypoint: ["/opt/mssql-tools18/bin/sqlcmd", "-C", "-S", "sqlserver", "-U", "sa", "-P", "SqlServer#2026", "-i", "/init/init.sql"]
+
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite
+    command: azurite-blob --blobHost 0.0.0.0 --loose
+    ports: ["10000:10000"]
+
+  identity:
+    <<: *servicio
+    build: ./src/Services/Identity
+    ports: ["8091:8080"]
+
+  catalog:
+    <<: *servicio
+    build: ./src/Services/Catalog
+    ports: ["8092:8080"]
+
+  orders:
+    <<: *servicio
+    build: ./src/Services/Orders
+    ports: ["8093:8080"]
+
+  payments:
+    <<: *servicio
+    build: ./src/Services/Payments
+    ports: ["8094:8080"]
+
+  documents:
+    <<: *servicio
+    build: ./src/Services/Documents
+    ports: ["8095:8080"]
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+      azurite:
+        condition: service_started
+
+  notifications:
+    <<: *servicio
+    build: ./src/Services/Notifications
+    ports: ["8096:8080"]
+
+  gateway:
+    build: ./src/Gateway
+    restart: unless-stopped
+    ports: ["8081:8080"]
+
+  web:
+    build: ./src/Web
+    restart: unless-stopped
+    ports: ["8080:8080"]
+    depends_on: [gateway]

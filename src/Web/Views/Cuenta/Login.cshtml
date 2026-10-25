@@ -1,0 +1,14 @@
+@{
+    ViewData["Title"] = "Ingresar";
+}
+<h1>Ingresar</h1>
+@if (ViewBag.Error != null)
+{
+    <p class="error">@ViewBag.Error</p>
+}
+<form method="post" action="/Cuenta/Login" class="panel angosto">
+    <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+    <label>Correo <input type="email" name="email" /></label>
+    <label>Clave <input type="password" name="password" /></label>
+    <button type="submit">Ingresar</button>
+</form>

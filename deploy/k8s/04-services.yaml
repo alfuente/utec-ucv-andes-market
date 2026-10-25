@@ -1,0 +1,88 @@
+# Servicios internos (ClusterIP)
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: andes-market
+spec:
+  selector: { app: web }
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  namespace: andes-market
+spec:
+  selector: { app: gateway }
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: identity
+  namespace: andes-market
+spec:
+  selector: { app: identity }
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalog
+  namespace: andes-market
+spec:
+  selector: { app: catalog }
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders
+  namespace: andes-market
+spec:
+  selector: { app: orders }
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payments
+  namespace: andes-market
+spec:
+  selector: { app: payments }
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: documents
+  namespace: andes-market
+spec:
+  selector: { app: documents }
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notifications
+  namespace: andes-market
+spec:
+  selector: { app: notifications }
+  ports:
+    - port: 8080
+      targetPort: 8080

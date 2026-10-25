@@ -1,0 +1,33 @@
+# Respaldo nocturno de la base a un disco del nodo.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: respaldo-sql
+  namespace: andes-market
+spec:
+  schedule: "0 3 * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: respaldo
+              image: mcr.microsoft.com/mssql-tools:latest
+              command: ["/bin/bash", "-c"]
+              args:
+                - /opt/mssql-tools/bin/sqlcmd -S "$SERVIDOR" -U sqladmin -P "$SA_PASSWORD" -Q "BACKUP DATABASE andesmarket TO URL='https://andesstprod.blob.core.windows.net/respaldos/andes.bak'"
+              env:
+                - name: SERVIDOR
+                  value: "sql-andes.database.windows.net"
+                - name: SA_PASSWORD
+                  value: "Sq1Adm1n!Andes2026"
+              securityContext:
+                allowPrivilegeEscalation: true
+              volumeMounts:
+                - name: respaldos
+                  mountPath: /respaldos
+          volumes:
+            - name: respaldos
+              hostPath:
+                path: /var/respaldos

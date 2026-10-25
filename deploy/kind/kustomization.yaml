@@ -1,0 +1,48 @@
+# Andes Market en un clúster local kind (laboratorio de la sesión 6 y stage de despliegue del pipeline).
+# Usa los MISMOS manifiestos de deploy/k8s, con sus fallas de seguridad, y solo cambia lo necesario para
+# correr sin Azure: imágenes locales, SQL Server y Azurite dentro del clúster, sin Key Vault.
+# Se aplica con: deploy/kind/desplegar.sh
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../k8s
+  - dependencias-locales.yaml
+
+images:
+  - { name: acrandesmarket.azurecr.io/andes/web,           newName: andes-web,           newTag: kind }
+  - { name: acrandesmarket.azurecr.io/andes/gateway,       newName: andes-gateway,       newTag: kind }
+  - { name: acrandesmarket.azurecr.io/andes/identity,      newName: andes-identity,      newTag: kind }
+  - { name: acrandesmarket.azurecr.io/andes/catalog,       newName: andes-catalog,       newTag: kind }
+  - { name: acrandesmarket.azurecr.io/andes/orders,        newName: andes-orders,        newTag: kind }
+  - { name: acrandesmarket.azurecr.io/andes/payments,      newName: andes-payments,      newTag: kind }
+  - { name: acrandesmarket.azurecr.io/andes/documents,     newName: andes-documents,     newTag: kind }
+  - { name: acrandesmarket.azurecr.io/andes/notifications, newName: andes-notifications, newTag: kind }
+
+configMapGenerator:
+  - name: andes-init-sql
+    namespace: andes-market
+    files: [ init.sql ]          # desplegar.sh copia db/init.sql aquí
+    options: { disableNameSuffixHash: true }
+
+patches:
+  # Sin Azure Key Vault en kind
+  - patch: |-
+      $patch: delete
+      apiVersion: secrets-store.csi.x-k8s.io/v1
+      kind: SecretProviderClass
+      metadata: { name: kv-orders, namespace: andes-market }
+  - target: { kind: Deployment, name: orders }
+    patch: |-
+      - op: remove
+        path: /spec/template/spec/volumes
+      - op: remove
+        path: /spec/template/spec/containers/0/volumeMounts
+  # Conexiones locales (la clave de Azurite es la clave pública de desarrollo de Microsoft)
+  - target: { kind: ConfigMap, name: andes-config }
+    patch: |-
+      - op: replace
+        path: /data/ConnectionStrings__Sql
+        value: "Server=sqlserver,1433;Database=andesmarket;User Id=andes_app;Password=AndesApp#2026;TrustServerCertificate=True"
+      - op: replace
+        path: /data/Storage__ConnectionString
+        value: "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;"

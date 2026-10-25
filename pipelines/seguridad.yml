@@ -1,0 +1,347 @@
+# Andes Market · pipeline de seguridad por capas (curso DevSecOps UCV 2026)
+# (c) Alejandro Fuentes de la Hoz
+#
+# Cada stage es una capa del modelo del queso suizo y todas suben sus hallazgos a DefectDojo:
+#   1 Secretos · 2 SAST · 3 Dependencias (SCA + SBOM) · 4 Contenedores · 5 Kubernetes · 6 IaC (introducción)
+#   7 DAST · 8 Despliegue con aprobación a un clúster Kubernetes efímero (kind) + Trivy k8s
+#
+# QUALITY GATE: cada capa evalúa sus hallazgos críticos y altos con pipelines/scripts/gate.py.
+#   - En observación (por defecto): el pipeline sigue y advierte cuántos hallazgos habrían bloqueado.
+#   - Activo: el pipeline se rompe. Se activa con el parámetro bloquear = true (demo) o, para todas las
+#     parejas, con GATE_ACTIVO = true en el grupo de variables "defectdojo" (Terraform: gate_activo = true).
+#     Con la política de rama, un PR con críticos o altos ya no puede integrarse a main.
+#
+# Requisitos del agente: Linux con Docker (el agente propio que instala lab/terraform lo trae todo).
+
+trigger:
+  branches:
+    include: [ main ]
+  paths:
+    exclude: [ docs/*, lab/* ]
+
+pr:
+  branches:
+    include: [ main ]
+
+parameters:
+- name: pool
+  displayName: Agentes
+  type: string
+  default: Andes-Lab
+  values: [ Andes-Lab, Microsoft-hosted ]
+- name: bloquear
+  displayName: Activar el quality gate en esta ejecución (críticos y altos rompen el pipeline)
+  type: boolean
+  default: false
+- name: ejecutarDast
+  displayName: Ejecutar DAST (levanta la aplicación completa, ~10 min)
+  type: boolean
+  default: true
+
+pool:
+  ${{ if eq(parameters.pool, 'Microsoft-hosted') }}:
+    vmImage: ubuntu-24.04
+  ${{ else }}:
+    name: ${{ parameters.pool }}
+
+variables:
+- group: defectdojo
+- name: RES
+  value: $(Build.ArtifactStagingDirectory)/resultados
+# Versiones fijadas (no use :latest: es justamente uno de los hallazgos de Andes Market).
+- name: IMG_GITLEAKS
+  value: zricethezav/gitleaks:v8.30.0
+- name: IMG_SEMGREP
+  value: semgrep/semgrep:1.181.0
+- name: IMG_TRIVY
+  value: aquasec/trivy:0.76.0
+- name: IMG_HADOLINT
+  value: hadolint/hadolint:v2.15.0
+- name: IMG_CHECKOV
+  value: bridgecrew/checkov:3.3.29
+- name: IMG_ZAP
+  value: ghcr.io/zaproxy/zaproxy:2.17.0
+- name: IMG_DOTNET_SDK
+  value: mcr.microsoft.com/dotnet/sdk:8.0
+- name: IMG_KUBESCAPE
+  value: quay.io/kubescape/kubescape-cli:v4.0.15
+- name: KIND_VERSION
+  value: v0.32.0
+
+stages:
+# ---------------------------------------------------------------- 1 · Secretos
+- stage: Secretos
+  displayName: 1 · Secretos (Gitleaks)
+  jobs:
+  - job: gitleaks
+    displayName: Gitleaks sobre el historial completo
+    steps:
+    - checkout: self
+      fetchDepth: 0               # revisa todo el historial, no solo el último commit
+    - template: plantillas/gate.yml
+      parameters:
+        bloquear: ${{ parameters.bloquear }}
+    - bash: |
+        mkdir -p "$RES"
+        for formato in json sarif; do
+          docker run --rm -u "$(id -u):$(id -g)" -v "$(Build.SourcesDirectory):/repo" -v "$RES:/res" "$IMG_GITLEAKS" \
+            git /repo --redact --report-format "$formato" --report-path "/res/gitleaks.$formato" --exit-code 0
+        done
+      displayName: Gitleaks (valores redactados)
+    - template: plantillas/defectdojo.yml
+      parameters: { scanType: Gitleaks Scan, archivo: $(RES)/gitleaks.json, titulo: Gitleaks }
+    - bash: python3 pipelines/scripts/gate.py gitleaks "$RES/gitleaks.json"
+      displayName: Quality gate · secretos
+    - publish: $(RES)
+      artifact: secretos
+      condition: succeededOrFailed()
+
+# ---------------------------------------------------------------- 2 · SAST
+- stage: SAST
+  displayName: 2 · Código propio (SAST)
+  dependsOn: []
+  jobs:
+  - job: semgrep
+    displayName: Semgrep (reglas C# y OWASP Top 10)
+    steps:
+    - template: plantillas/gate.yml
+      parameters:
+        bloquear: ${{ parameters.bloquear }}
+    - bash: |
+        mkdir -p "$RES" "$(Build.ArtifactStagingDirectory)/sarif"
+        docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$(Build.SourcesDirectory):/src" -v "$RES:/res" -w /src "$IMG_SEMGREP" \
+          semgrep scan --config p/csharp --config p/owasp-top-ten --metrics off \
+          --json-output /res/semgrep.json --sarif-output /res/semgrep.sarif
+        cp "$RES/semgrep.sarif" "$(Build.ArtifactStagingDirectory)/sarif/" || true
+      displayName: Semgrep
+    - template: plantillas/defectdojo.yml
+      parameters: { scanType: Semgrep JSON Report, archivo: $(RES)/semgrep.json, titulo: Semgrep }
+    - bash: python3 pipelines/scripts/gate.py semgrep "$RES/semgrep.json"
+      displayName: Quality gate · SAST
+    # La pestaña "Scans" (extensión SARIF SAST Scans Tab de Microsoft DevLabs) lee el artefacto CodeAnalysisLogs
+    - publish: $(Build.ArtifactStagingDirectory)/sarif
+      artifact: CodeAnalysisLogs
+      condition: succeededOrFailed()
+
+  - job: sonarqube
+    displayName: SonarQube (opcional, si existe SONAR_HOST_URL)
+    condition: and(succeeded(), ne(variables['SONAR_HOST_URL'], ''))
+    steps:
+    - bash: |
+        docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e DOTNET_CLI_HOME=/tmp -v "$(Build.SourcesDirectory):/src" -w /src \
+          -e SONAR_TOKEN="$SONAR_TOKEN" "$IMG_DOTNET_SDK" bash -c '
+            dotnet tool install --tool-path /tmp/tools dotnet-sonarscanner >/dev/null &&
+            /tmp/tools/dotnet-sonarscanner begin /k:andes-market /d:sonar.host.url="'"$(SONAR_HOST_URL)"'" /d:sonar.token="$SONAR_TOKEN" &&
+            dotnet build src/AndesMarket.sln -c Release &&
+            /tmp/tools/dotnet-sonarscanner end /d:sonar.token="$SONAR_TOKEN"'
+      displayName: SonarScanner for .NET
+      env:
+        SONAR_TOKEN: $(SONAR_TOKEN)
+
+# ---------------------------------------------------------------- 3 · Dependencias
+- stage: SCA
+  displayName: 3 · Dependencias (Trivy + SBOM)
+  dependsOn: []
+  jobs:
+  - job: trivy_fs
+    displayName: Trivy sobre las dependencias NuGet
+    steps:
+    - template: plantillas/gate.yml
+      parameters:
+        bloquear: ${{ parameters.bloquear }}
+    - bash: |
+        # Trivy lee los lock files de NuGet: se generan con dotnet restore --use-lock-file
+        docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e DOTNET_CLI_HOME=/tmp -v "$(Build.SourcesDirectory):/src" -w /src "$IMG_DOTNET_SDK" \
+          bash -c 'dotnet restore src/AndesMarket.sln --use-lock-file && dotnet list src/AndesMarket.sln package --vulnerable --include-transitive || true'
+      displayName: Restaurar paquetes y listar vulnerables (dotnet)
+    - bash: |
+        mkdir -p "$RES"
+        docker run --rm -v "$(Build.SourcesDirectory):/src:ro" -v "$RES:/res" "$IMG_TRIVY" \
+          fs /src --scanners vuln --format cyclonedx --output /res/sbom.cdx.json
+        docker run --rm -v "$(Build.SourcesDirectory):/src:ro" -v "$RES:/res" "$IMG_TRIVY" \
+          fs /src --scanners vuln --format json --output /res/trivy-dependencias.json
+      displayName: Trivy fs + SBOM CycloneDX
+    - template: plantillas/defectdojo.yml
+      parameters: { scanType: Trivy Scan, archivo: $(RES)/trivy-dependencias.json, titulo: Trivy dependencias }
+    - bash: python3 pipelines/scripts/gate.py trivy "$RES/trivy-dependencias.json"
+      displayName: Quality gate · dependencias
+    - publish: $(RES)
+      artifact: sca-sbom
+      condition: succeededOrFailed()
+
+# ---------------------------------------------------------------- 4 · Contenedores
+- stage: Contenedores
+  displayName: 4 · Contenedores (Hadolint + Trivy)
+  dependsOn: []
+  jobs:
+  - job: imagenes
+    displayName: Dockerfiles e imágenes
+    timeoutInMinutes: 50
+    steps:
+    - template: plantillas/gate.yml
+      parameters:
+        bloquear: ${{ parameters.bloquear }}
+    - bash: |
+        mkdir -p "$RES"
+        docker run --rm -v "$(Build.SourcesDirectory):/src:ro" -w /src "$IMG_HADOLINT" \
+          hadolint --format json --failure-threshold none $(git ls-files '*Dockerfile') > "$RES/hadolint.json"
+        # Trivy también revisa los Dockerfiles (usuario root, sin HEALTHCHECK, etc.) con severidades
+        docker run --rm -v "$(Build.SourcesDirectory):/src:ro" -v "$RES:/res" "$IMG_TRIVY" \
+          config /src/src --format json --output /res/trivy-dockerfiles.json
+      displayName: Hadolint y Trivy config sobre los Dockerfiles
+    - template: plantillas/defectdojo.yml
+      parameters: { scanType: Hadolint Dockerfile check, archivo: $(RES)/hadolint.json, titulo: Hadolint }
+    - template: plantillas/defectdojo.yml
+      parameters: { scanType: Trivy Scan, archivo: $(RES)/trivy-dockerfiles.json, titulo: Trivy Dockerfiles }
+    - bash: docker compose -p andes build
+      displayName: Construir las 8 imágenes
+    - bash: |
+        for svc in web gateway identity catalog orders payments documents notifications; do
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$RES:/res" "$IMG_TRIVY" \
+            image --format json --output "/res/trivy-imagen-$svc.json" "andes-$svc"
+          pipelines/scripts/subir-defectdojo.sh "Trivy Scan" "$RES/trivy-imagen-$svc.json" "Trivy imagen $svc"
+        done
+        # Un solo reporte combinado para el gate
+        python3 - "$RES" <<'PY'
+        import glob, json, sys
+        res = {"Results": []}
+        for f in glob.glob(sys.argv[1] + "/trivy-imagen-*.json"):
+            res["Results"] += json.load(open(f)).get("Results", []) or []
+        json.dump(res, open(sys.argv[1] + "/trivy-imagenes.json", "w"))
+        PY
+      displayName: Trivy image (8 imágenes) y carga a DefectDojo
+      env:
+        DD_URL: $(DD_URL)
+        DD_TOKEN: $(DD_TOKEN)
+        DD_PRODUCTO: $(DD_PRODUCTO)
+    - bash: |
+        python3 pipelines/scripts/gate.py hadolint "$RES/hadolint.json"; a=$?
+        python3 pipelines/scripts/gate.py trivy-config "$RES/trivy-dockerfiles.json"; b=$?
+        python3 pipelines/scripts/gate.py trivy "$RES/trivy-imagenes.json"; c=$?
+        exit $(( a || b || c ))
+      displayName: Quality gate · contenedores
+    - publish: $(RES)
+      artifact: contenedores
+      condition: succeededOrFailed()
+
+# ---------------------------------------------------------------- 5 · Kubernetes
+- stage: Kubernetes
+  displayName: 5 · Manifiestos de Kubernetes (Trivy + Kubescape)
+  dependsOn: []
+  jobs:
+  - job: manifiestos
+    displayName: Trivy config y Kubescape sobre deploy/k8s
+    steps:
+    - template: plantillas/gate.yml
+      parameters:
+        bloquear: ${{ parameters.bloquear }}
+    - bash: |
+        mkdir -p "$RES"
+        docker run --rm -v "$(Build.SourcesDirectory):/src:ro" -v "$RES:/res" "$IMG_TRIVY" \
+          config /src/deploy/k8s --format json --output /res/trivy-k8s.json
+        docker run --rm -v "$(Build.SourcesDirectory):/src:ro" -v "$RES:/res" "$IMG_TRIVY" \
+          config /src/deploy/k8s --format table --severity HIGH,CRITICAL || true
+      displayName: Trivy config (manifiestos)
+    - bash: |
+        docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$(Build.SourcesDirectory):/src:ro" -v "$RES:/res" "$IMG_KUBESCAPE" \
+          scan framework nsa,mitre /src/deploy/k8s --format json --output /res/kubescape.json || true
+      displayName: Kubescape (marcos NSA y MITRE)
+    - template: plantillas/defectdojo.yml
+      parameters: { scanType: Trivy Scan, archivo: $(RES)/trivy-k8s.json, titulo: Trivy Kubernetes }
+    - template: plantillas/defectdojo.yml
+      parameters: { scanType: Kubescape JSON Importer, archivo: $(RES)/kubescape.json, titulo: Kubescape }
+    - bash: python3 pipelines/scripts/gate.py trivy-config "$RES/trivy-k8s.json"
+      displayName: Quality gate · Kubernetes
+    - publish: $(RES)
+      artifact: kubernetes
+      condition: succeededOrFailed()
+
+# ---------------------------------------------------------------- 6 · IaC (introducción)
+- stage: IaC
+  displayName: 6 · IaC de Azure (introducción, sin gate)
+  dependsOn: []
+  jobs:
+  - job: checkov
+    displayName: Checkov sobre Bicep y el pipeline original
+    steps:
+    - bash: |
+        mkdir -p "$RES"
+        docker run --rm -u "$(id -u):$(id -g)" -v "$(Build.SourcesDirectory):/src:ro" -v "$RES:/res" -w /src "$IMG_CHECKOV" \
+          -d deploy/infra -f azure-pipelines.yml --framework bicep azure_pipelines \
+          -o cli -o json --output-file-path /res --soft-fail --compact
+      displayName: Checkov (informativo)
+    - template: plantillas/defectdojo.yml
+      parameters: { scanType: Checkov Scan, archivo: $(RES)/results_json.json, titulo: Checkov IaC }
+    - publish: $(RES)
+      artifact: iac
+      condition: succeededOrFailed()
+
+# ---------------------------------------------------------------- 7 · DAST
+- stage: DAST
+  displayName: 7 · Aplicación en ejecución (ZAP baseline)
+  dependsOn: []
+  condition: and(succeeded(), eq('${{ parameters.ejecutarDast }}', 'True'))
+  jobs:
+  - job: zap
+    displayName: Andes Market efímero + ZAP baseline
+    timeoutInMinutes: 50
+    steps:
+    - template: plantillas/gate.yml
+      parameters:
+        bloquear: ${{ parameters.bloquear }}
+    - bash: |
+        docker compose -p andes up -d --build
+        for i in $(seq 1 60); do
+          curl -fsS http://localhost:8080/health >/dev/null 2>&1 && curl -fsS http://localhost:8081/health >/dev/null 2>&1 && { echo "Aplicación arriba"; exit 0; }
+          sleep 5
+        done
+        docker compose -p andes ps; docker compose -p andes logs --tail 50; exit 1
+      displayName: Levantar Andes Market (ambiente efímero en el agente)
+    - bash: |
+        mkdir -p "$RES" && chmod 777 "$RES"
+        docker run --rm --network andes_default -v "$RES:/zap/wrk:rw" "$IMG_ZAP" \
+          zap-baseline.py -t http://web:8080 -x zap.xml -J zap.json -r zap.html -I
+      displayName: ZAP baseline (sin autenticación)
+    - template: plantillas/defectdojo.yml
+      parameters: { scanType: ZAP Scan, archivo: $(RES)/zap.xml, titulo: ZAP baseline }
+    - bash: docker compose -p andes down -v --remove-orphans
+      displayName: Destruir el ambiente efímero
+      condition: always()
+    - bash: python3 pipelines/scripts/gate.py zap "$RES/zap.json"
+      displayName: Quality gate · DAST
+    - publish: $(RES)
+      artifact: dast
+      condition: succeededOrFailed()
+
+# ---------------------------------------------------------------- 8 · Despliegue
+- stage: Despliegue
+  displayName: 8 · Despliegue con aprobación a Kubernetes efímero (kind)
+  dependsOn: [ Secretos, SAST, SCA, Contenedores, Kubernetes, IaC, DAST ]
+  condition: and(eq(variables['Build.SourceBranch'], 'refs/heads/main'), in(dependencies.DAST.result, 'Succeeded', 'Skipped'), succeeded('Secretos'), succeeded('SAST'), succeeded('SCA'), succeeded('Contenedores'), succeeded('Kubernetes'))
+  jobs:
+  - deployment: lab
+    displayName: Despliegue a andes-lab
+    environment: andes-lab          # check de aprobación del docente (lo crea Terraform)
+    timeoutInMinutes: 50
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - checkout: self
+          - bash: deploy/kind/desplegar.sh
+            displayName: Clúster kind efímero + despliegue de Andes Market
+            env:
+              KIND_VERSION: $(KIND_VERSION)
+          - bash: |
+              mkdir -p "$RES"
+              docker run --rm --network host -v "$HOME/.kube:/root/.kube:ro" -v "$RES:/res" "$IMG_TRIVY" \
+                k8s --include-namespaces andes-market --report summary --format table || true
+              docker run --rm --network host -v "$HOME/.kube:/root/.kube:ro" -v "$RES:/res" "$IMG_TRIVY" \
+                k8s --include-namespaces andes-market --report all --format json --output /res/trivy-cluster.json || true
+            displayName: Trivy k8s sobre el clúster en ejecución
+          - bash: kind delete cluster --name andes-lab || true
+            displayName: Destruir el clúster efímero
+            condition: always()
+          - publish: $(RES)
+            artifact: despliegue
+            condition: succeededOrFailed()

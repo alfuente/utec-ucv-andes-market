@@ -1,0 +1,26 @@
+@model List<Producto>
+@{
+    ViewData["Title"] = "Catálogo";
+}
+<h1>Catálogo</h1>
+
+<form method="get" action="/" class="buscar">
+    <input type="text" name="buscar" value="@ViewBag.Buscar" placeholder="Buscar productos" />
+    <button type="submit">Buscar</button>
+</form>
+
+@if (!string.IsNullOrEmpty(ViewBag.Buscar as string))
+{
+    <p class="nota">Resultados para: <strong>@Html.Raw((string)ViewBag.Buscar)</strong></p>
+}
+
+<div class="grilla">
+    @foreach (var p in Model)
+    {
+        <div class="tarjeta">
+            <h3><a href="/Home/Producto/@p.Id">@p.Nombre</a></h3>
+            <p>@p.Descripcion</p>
+            <p class="precio">S/ @p.Precio.ToString("0.00")</p>
+        </div>
+    }
+</div>

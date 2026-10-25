@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1720 1000" width="1720" height="1000" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#555"/></marker></defs>
+<rect width="1720" height="1000" fill="#FFFFFF"/>
+<rect x="230" y="20" width="1250" height="960" fill="#F4F9FE" stroke="#0078D4" stroke-width="1.4"/>
+<text x="238" y="37" font-size="12" font-weight="bold" fill="#0078D4">Suscripción Azure · grupo de recursos rg-andes</text>
+<rect x="440" y="55" width="740" height="880" fill="none" stroke="#888888" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="448" y="72" font-size="12" font-weight="bold" fill="#888888">VNet vnet-andes · 10.10.0.0/16</text>
+<rect x="460" y="95" width="700" height="815" fill="#FFFFFF" stroke="#326CE5" stroke-width="1.4"/>
+<text x="468" y="112" font-size="12" font-weight="bold" fill="#326CE5">AKS aks-andes · namespace andes-market</text>
+<rect x="1200" y="55" width="260" height="880" fill="none" stroke="#D79B00" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="1208" y="72" font-size="12" font-weight="bold" fill="#D79B00">Servicios PaaS de Azure</text>
+<path d="M200 235 L226 235 L226 335 L255 335" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<path d="M200 475 L226 475 L226 365 L255 365" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<path d="M420 350 L485 350" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<path d="M555 310 L555 210 L670 210" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<path d="M555 390 L555 490 L670 490" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<path d="M765 250 L765 450" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<path d="M860 478 L895 478 L895 155 L930 155" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<path d="M860 478 L895 478 L895 265 L930 265" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<path d="M860 478 L895 478 L895 375 L930 375" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<path d="M860 488 L930 488" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<path d="M860 502 L895 502 L895 595 L930 595" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<path d="M860 502 L895 502 L895 705 L930 705" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<path d="M1035 410 L1035 450" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<path d="M1140 390 L1152 390 L1152 685 L1140 685" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<path d="M1140 505 L1510 505" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<path d="M1605 430 L1605 8 L337 8 L337 310" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<path d="M1140 728 L1510 728" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<path d="M1140 600 L1225 600" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<path d="M1140 160 L1182 160 L1182 170 L1225 170" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<path d="M1140 265 L1182 265 L1182 170 L1225 170" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<path d="M1140 365 L1182 365 L1182 170 L1225 170" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<path d="M1140 470 L1182 470 L1182 170 L1225 170" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<path d="M1140 575 L1182 575 L1182 170 L1225 170" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<path d="M1140 700 L1182 700 L1182 170 L1225 170" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<path d="M1160 805 L1225 805" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<path d="M1160 885 L1225 885" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<path d="M1510 885 L1435 885" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<path d="M1605 930 L1605 957 L810 957 L810 910" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<rect x="30" y="200" width="170" height="70" rx="8" fill="#FFFFFF" stroke="#666666" stroke-width="1.3"/>
+<text x="115.0" y="233.0" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">Cliente</text>
+<text x="115.0" y="249.0" text-anchor="middle" font-size="11" fill="#444">navegador web</text>
+<rect x="30" y="440" width="170" height="70" rx="8" fill="#FFFFFF" stroke="#666666" stroke-width="1.3"/>
+<text x="115.0" y="473.0" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">Empleado backoffice</text>
+<text x="115.0" y="489.0" text-anchor="middle" font-size="11" fill="#444">navegador web</text>
+<rect x="255" y="310" width="165" height="80" rx="8" fill="#FFF2CC" stroke="#D6B656" stroke-width="1.3"/>
+<text x="337.5" y="348.0" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">Application Gateway</text>
+<text x="337.5" y="364.0" text-anchor="middle" font-size="11" fill="#444">WAF v2 · TLS 443</text>
+<rect x="485" y="310" width="140" height="80" rx="8" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.3"/>
+<text x="555.0" y="348.0" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">Ingress NGINX</text>
+<text x="555.0" y="364.0" text-anchor="middle" font-size="11" fill="#444">balanceador interno</text>
+<rect x="670" y="170" width="190" height="80" rx="8" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.3"/>
+<text x="765.0" y="208.0" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">web</text>
+<text x="765.0" y="224.0" text-anchor="middle" font-size="11" fill="#444">ASP.NET Core MVC</text>
+<rect x="670" y="450" width="190" height="80" rx="8" fill="#E1D5E7" stroke="#9673A6" stroke-width="1.3"/>
+<text x="765.0" y="488.0" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">api-gateway</text>
+<text x="765.0" y="504.0" text-anchor="middle" font-size="11" fill="#444">YARP</text>
+<rect x="930" y="120" width="210" height="70" rx="8" fill="#D5E8D4" stroke="#82B366" stroke-width="1.3"/>
+<text x="1035.0" y="153.0" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">identity-svc</text>
+<text x="1035.0" y="169.0" text-anchor="middle" font-size="11" fill="#444">registro · login · JWT</text>
+<rect x="930" y="230" width="210" height="70" rx="8" fill="#D5E8D4" stroke="#82B366" stroke-width="1.3"/>
+<text x="1035.0" y="263.0" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">catalog-svc</text>
+<text x="1035.0" y="279.0" text-anchor="middle" font-size="11" fill="#444">productos · reseñas</text>
+<rect x="930" y="340" width="210" height="70" rx="8" fill="#D5E8D4" stroke="#82B366" stroke-width="1.3"/>
+<text x="1035.0" y="373.0" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">orders-svc</text>
+<text x="1035.0" y="389.0" text-anchor="middle" font-size="11" fill="#444">pedidos</text>
+<rect x="930" y="450" width="210" height="70" rx="8" fill="#D5E8D4" stroke="#82B366" stroke-width="1.3"/>
+<text x="1035.0" y="483.0" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">payments-svc</text>
+<text x="1035.0" y="499.0" text-anchor="middle" font-size="11" fill="#444">cobros · webhook pasarela</text>
+<rect x="930" y="560" width="210" height="70" rx="8" fill="#D5E8D4" stroke="#82B366" stroke-width="1.3"/>
+<text x="1035.0" y="593.0" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">documents-svc</text>
+<text x="1035.0" y="609.0" text-anchor="middle" font-size="11" fill="#444">adjuntos · facturas</text>
+<rect x="930" y="670" width="210" height="70" rx="8" fill="#D5E8D4" stroke="#82B366" stroke-width="1.3"/>
+<text x="1035.0" y="703.0" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">notifications-svc</text>
+<text x="1035.0" y="719.0" text-anchor="middle" font-size="11" fill="#444">webhooks a clientes</text>
+<rect x="1225" y="120" width="210" height="100" rx="8" fill="#FFE6CC" stroke="#D79B00" stroke-width="1.3"/>
+<text x="1330.0" y="161.0" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">Azure SQL Database</text>
+<text x="1330.0" y="177.0" text-anchor="middle" font-size="11" fill="#444">base andesmarket</text>
+<text x="1330.0" y="191.0" text-anchor="middle" font-size="11" fill="#444">esquemas seg, cat, ped, pag, doc, ntf</text>
+<rect x="1225" y="560" width="210" height="80" rx="8" fill="#FFE6CC" stroke="#D79B00" stroke-width="1.3"/>
+<text x="1330.0" y="598.0" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">Storage Account</text>
+<text x="1330.0" y="614.0" text-anchor="middle" font-size="11" fill="#444">contenedor documentos</text>
+<rect x="1225" y="775" width="210" height="60" rx="8" fill="#FFE6CC" stroke="#D79B00" stroke-width="1.3"/>
+<text x="1330.0" y="803.0" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">Key Vault</text>
+<text x="1330.0" y="819.0" text-anchor="middle" font-size="11" fill="#444">kv-andes</text>
+<rect x="1225" y="855" width="210" height="60" rx="8" fill="#FFE6CC" stroke="#D79B00" stroke-width="1.3"/>
+<text x="1330.0" y="883.0" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">Container Registry</text>
+<text x="1330.0" y="899.0" text-anchor="middle" font-size="11" fill="#444">acr-andes</text>
+<rect x="1510" y="430" width="190" height="80" rx="8" fill="#F5F5F5" stroke="#666666" stroke-width="1.3" stroke-dasharray="5 3"/>
+<text x="1605.0" y="468.0" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">Pasarela de pagos</text>
+<text x="1605.0" y="484.0" text-anchor="middle" font-size="11" fill="#444">tercero · HTTPS</text>
+<rect x="1510" y="690" width="190" height="80" rx="8" fill="#F5F5F5" stroke="#666666" stroke-width="1.3" stroke-dasharray="5 3"/>
+<text x="1605.0" y="728.0" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">Sistemas de clientes</text>
+<text x="1605.0" y="744.0" text-anchor="middle" font-size="11" fill="#444">endpoints webhook</text>
+<rect x="1510" y="850" width="190" height="80" rx="8" fill="#F5F5F5" stroke="#666666" stroke-width="1.3" stroke-dasharray="5 3"/>
+<text x="1605.0" y="888.0" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">Azure DevOps</text>
+<text x="1605.0" y="904.0" text-anchor="middle" font-size="11" fill="#444">Repos · Pipelines</text>
+<text x="204" y="228" text-anchor="start" font-size="10" font-weight="bold" fill="#333" paint-order="stroke" stroke="#FFFFFF" stroke-width="3">F1 HTTPS</text>
+<text x="204" y="468" text-anchor="start" font-size="10" font-weight="bold" fill="#333" paint-order="stroke" stroke="#FFFFFF" stroke-width="3">F2 HTTPS</text>
+<text x="452" y="342" text-anchor="middle" font-size="10" font-weight="bold" fill="#333" paint-order="stroke" stroke="#FFFFFF" stroke-width="3">F3 HTTP</text>
+<text x="562" y="202" text-anchor="start" font-size="10" font-weight="bold" fill="#333" paint-order="stroke" stroke="#FFFFFF" stroke-width="3">F4 HTTP</text>
+<text x="562" y="482" text-anchor="start" font-size="10" font-weight="bold" fill="#333" paint-order="stroke" stroke="#FFFFFF" stroke-width="3">F5 HTTP /api</text>
+<text x="772" y="350" text-anchor="start" font-size="10" font-weight="bold" fill="#333" paint-order="stroke" stroke="#FFFFFF" stroke-width="3">F6 HTTP + JWT</text>
+<text x="912" y="149" text-anchor="middle" font-size="10" font-weight="bold" fill="#333" paint-order="stroke" stroke="#FFFFFF" stroke-width="3">F7</text>
+<text x="912" y="259" text-anchor="middle" font-size="10" font-weight="bold" fill="#333" paint-order="stroke" stroke="#FFFFFF" stroke-width="3">F8</text>
+<text x="912" y="369" text-anchor="middle" font-size="10" font-weight="bold" fill="#333" paint-order="stroke" stroke="#FFFFFF" stroke-width="3">F9</text>
+<text x="912" y="482" text-anchor="middle" font-size="10" font-weight="bold" fill="#333" paint-order="stroke" stroke="#FFFFFF" stroke-width="3">F10</text>
+<text x="912" y="589" text-anchor="middle" font-size="10" font-weight="bold" fill="#333" paint-order="stroke" stroke="#FFFFFF" stroke-width="3">F11</text>
+<text x="912" y="699" text-anchor="middle" font-size="10" font-weight="bold" fill="#333" paint-order="stroke" stroke="#FFFFFF" stroke-width="3">F12</text>
+<text x="1042" y="434" text-anchor="start" font-size="10" font-weight="bold" fill="#333" paint-order="stroke" stroke="#FFFFFF" stroke-width="3">F13 HTTP</text>
+<text x="1146" y="648" text-anchor="end" font-size="10" font-weight="bold" fill="#333" paint-order="stroke" stroke="#FFFFFF" stroke-width="3">F14</text>
+<text x="1470" y="498" text-anchor="end" font-size="10" font-weight="bold" fill="#333" paint-order="stroke" stroke="#FFFFFF" stroke-width="3">F15 HTTPS + API key</text>
+<text x="1595" y="34" text-anchor="end" font-size="10" font-weight="bold" fill="#333" paint-order="stroke" stroke="#FFFFFF" stroke-width="3">F16 webhook resultado de pago (HTTPS)</text>
+<text x="1470" y="721" text-anchor="end" font-size="10" font-weight="bold" fill="#333" paint-order="stroke" stroke="#FFFFFF" stroke-width="3">F17 HTTP(S) saliente</text>
+<text x="1200" y="593" text-anchor="middle" font-size="10" font-weight="bold" fill="#333" paint-order="stroke" stroke="#FFFFFF" stroke-width="3">F18</text>
+<text x="1192" y="798" text-anchor="middle" font-size="10" font-weight="bold" fill="#333" paint-order="stroke" stroke="#FFFFFF" stroke-width="3">F20</text>
+<text x="1192" y="878" text-anchor="middle" font-size="10" font-weight="bold" fill="#333" paint-order="stroke" stroke="#FFFFFF" stroke-width="3">F21</text>
+<text x="1472" y="878" text-anchor="middle" font-size="10" font-weight="bold" fill="#333" paint-order="stroke" stroke="#FFFFFF" stroke-width="3">F22</text>
+<text x="1000" y="950" text-anchor="middle" font-size="10" font-weight="bold" fill="#333" paint-order="stroke" stroke="#FFFFFF" stroke-width="3">F23 despliegue (kubectl)</text>
+<text x="1230" y="238" text-anchor="start" font-size="10" fill="#555">F19 · TDS 1433 desde los 6 servicios</text>
+<text x="1230" y="254" text-anchor="start" font-size="10" fill="#555">(un mismo login SQL para todos)</text>
+<text x="30" y="810" font-size="12" font-weight="bold" fill="#222">Leyenda</text>
+<rect x="30" y="820" width="18" height="14" rx="3" fill="#DAE8FC" stroke="#6C8EBF"/>
+<text x="54" y="831" font-size="11" fill="#333">Presentación</text>
+<rect x="30" y="844" width="18" height="14" rx="3" fill="#E1D5E7" stroke="#9673A6"/>
+<text x="54" y="855" font-size="11" fill="#333">API / borde de la aplicación</text>
+<rect x="30" y="868" width="18" height="14" rx="3" fill="#D5E8D4" stroke="#82B366"/>
+<text x="54" y="879" font-size="11" fill="#333">Microservicios</text>
+<rect x="30" y="892" width="18" height="14" rx="3" fill="#FFE6CC" stroke="#D79B00"/>
+<text x="54" y="903" font-size="11" fill="#333">Datos y plataforma</text>
+<rect x="30" y="916" width="18" height="14" rx="3" fill="#F5F5F5" stroke="#666666" stroke-dasharray="4 2"/>
+<text x="54" y="927" font-size="11" fill="#333">Externos</text>
+<rect x="30" y="940" width="18" height="14" rx="3" fill="#FFF2CC" stroke="#D6B656"/>
+<text x="54" y="951" font-size="11" fill="#333">Borde Azure</text>
+</svg>

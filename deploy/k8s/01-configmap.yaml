@@ -1,0 +1,16 @@
+# Configuración común de los microservicios
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: andes-config
+  namespace: andes-market
+data:
+  ASPNETCORE_ENVIRONMENT: "Development"
+  ConnectionStrings__Sql: "Server=tcp:sql-andes.database.windows.net,1433;Database=andesmarket;User Id=andes_app;Password=AndesApp#2026;Encrypt=True"
+  Jwt__Key: "andes-market-clave-jwt-2026-no-compartir"
+  Storage__ConnectionString: "DefaultEndpointsProtocol=https;AccountName=andesstprod;AccountKey=REEMPLAZAR-CON-CLAVE-DE-LA-CUENTA;EndpointSuffix=core.windows.net"
+  Pasarela__Url: "https://api.pasarela-ejemplo.pe/v1/cobros"
+  Pasarela__ApiKey: "pk_live_51QxAndesMarket8f3b2c9d7e1a4f6b"
+  Servicios__Payments: "http://payments:8080"
+  Servicios__Notifications: "http://notifications:8080"
+  Api__BaseUrl: "http://gateway:8080"

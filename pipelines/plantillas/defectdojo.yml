@@ -1,0 +1,17 @@
+# Paso reutilizable: sube un reporte a DefectDojo.
+parameters:
+- name: scanType
+  type: string
+- name: archivo
+  type: string
+- name: titulo
+  type: string
+
+steps:
+- bash: pipelines/scripts/subir-defectdojo.sh "${{ parameters.scanType }}" "${{ parameters.archivo }}" "${{ parameters.titulo }}"
+  displayName: 'DefectDojo · ${{ parameters.titulo }}'
+  condition: succeededOrFailed()
+  env:
+    DD_URL: $(DD_URL)
+    DD_TOKEN: $(DD_TOKEN)        # las variables secretas se pasan explícitamente
+    DD_PRODUCTO: $(DD_PRODUCTO)

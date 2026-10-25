@@ -1,0 +1,20 @@
+# orders-svc lee su cadena de conexión desde Azure Key Vault (Secrets Store CSI Driver).
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: kv-orders
+  namespace: andes-market
+spec:
+  provider: azure
+  parameters:
+    usePodIdentity: "false"
+    useVMManagedIdentity: "true"
+    userAssignedIdentityID: "REEMPLAZAR-CLIENT-ID-IDENTIDAD-KUBELET"
+    keyvaultName: "kv-andes"
+    tenantId: "REEMPLAZAR-TENANT-ID"
+    objects: |
+      array:
+        - |
+          objectName: ConnectionStrings--Sql
+          objectAlias: ConnectionStrings__Sql
+          objectType: secret

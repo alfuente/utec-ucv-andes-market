@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · Andes Market</title>
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body>
+    <header>
+        <a class="marca" href="/">Andes Market</a>
+        <nav>
+            <a href="/">Catálogo</a>
+            @if (ViewBag.Usuario != null)
+            {
+                <a href="/Pedidos">Mis pedidos</a>
+                @if (ViewBag.Rol == "admin" || ViewBag.Rol == "backoffice")
+                {
+                    <a href="/Admin">Backoffice</a>
+                }
+                <span class="usuario">@ViewBag.Usuario</span>
+                <a href="/Cuenta/Salir">Salir</a>
+            }
+            else
+            {
+                <a href="/Cuenta/Login">Ingresar</a>
+            }
+        </nav>
+    </header>
+    <main>
+        @RenderBody()
+    </main>
+    <footer>Andes Market · sistema sintético de laboratorio · no usar con datos reales</footer>
+</body>
+</html>

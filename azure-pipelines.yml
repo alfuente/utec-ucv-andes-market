@@ -1,0 +1,49 @@
+# Andes Market · pipeline de build y despliegue a AKS
+# Construye las 8 imágenes, las publica en ACR y aplica los manifiestos.
+
+trigger:
+  branches:
+    include: [ main ]
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  acrServidor: acrandesmarket.azurecr.io
+  acrUsuario: acrandesmarket
+  acrClave: 'Xq3r8vT2nB6mP9kL4wZ7yC1dF5gH0jK2='
+  tag: latest
+
+stages:
+- stage: Build
+  jobs:
+  - job: imagenes
+    strategy:
+      matrix:
+        web:           { componente: web,           ruta: src/Web }
+        gateway:       { componente: gateway,       ruta: src/Gateway }
+        identity:      { componente: identity,      ruta: src/Services/Identity }
+        catalog:       { componente: catalog,       ruta: src/Services/Catalog }
+        orders:        { componente: orders,        ruta: src/Services/Orders }
+        payments:      { componente: payments,      ruta: src/Services/Payments }
+        documents:     { componente: documents,     ruta: src/Services/Documents }
+        notifications: { componente: notifications, ruta: src/Services/Notifications }
+    steps:
+    - script: |
+        docker login $(acrServidor) -u $(acrUsuario) -p $(acrClave)
+        docker build -t $(acrServidor)/andes/$(componente):$(tag) $(ruta)
+        docker push $(acrServidor)/andes/$(componente):$(tag)
+      displayName: Build y push de $(componente)
+
+- stage: Deploy
+  dependsOn: Build
+  jobs:
+  - job: aks
+    steps:
+    - task: Kubernetes@1
+      displayName: Aplicar manifiestos
+      inputs:
+        connectionType: Kubernetes Service Connection
+        kubernetesServiceEndpoint: aks-andes-admin
+        command: apply
+        arguments: -f deploy/k8s/

@@ -1,0 +1,224 @@
+# Un Deployment por componente
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: andes-market
+  labels: { app: web }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: web }
+  template:
+    metadata:
+      labels: { app: web }
+    spec:
+      containers:
+        - name: web
+          image: acrandesmarket.azurecr.io/andes/web:latest
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: andes-config
+          readinessProbe:
+            httpGet: { path: /health, port: 8080 }
+          resources:
+            requests: { cpu: "100m", memory: "128Mi" }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  namespace: andes-market
+  labels: { app: gateway }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: gateway }
+  template:
+    metadata:
+      labels: { app: gateway }
+    spec:
+      containers:
+        - name: gateway
+          image: acrandesmarket.azurecr.io/andes/gateway:latest
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: andes-config
+          readinessProbe:
+            httpGet: { path: /health, port: 8080 }
+          resources:
+            requests: { cpu: "100m", memory: "128Mi" }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: identity
+  namespace: andes-market
+  labels: { app: identity }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: identity }
+  template:
+    metadata:
+      labels: { app: identity }
+    spec:
+      containers:
+        - name: identity
+          image: acrandesmarket.azurecr.io/andes/identity:latest
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: andes-config
+          readinessProbe:
+            httpGet: { path: /health, port: 8080 }
+          resources:
+            requests: { cpu: "100m", memory: "128Mi" }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog
+  namespace: andes-market
+  labels: { app: catalog }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: catalog }
+  template:
+    metadata:
+      labels: { app: catalog }
+    spec:
+      containers:
+        - name: catalog
+          image: acrandesmarket.azurecr.io/andes/catalog:latest
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: andes-config
+          readinessProbe:
+            httpGet: { path: /health, port: 8080 }
+          resources:
+            requests: { cpu: "100m", memory: "128Mi" }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders
+  namespace: andes-market
+  labels: { app: orders }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: orders }
+  template:
+    metadata:
+      labels: { app: orders }
+    spec:
+      containers:
+        - name: orders
+          image: acrandesmarket.azurecr.io/andes/orders:latest
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: andes-config
+          readinessProbe:
+            httpGet: { path: /health, port: 8080 }
+          resources:
+            requests: { cpu: "100m", memory: "128Mi" }
+          volumeMounts:
+            - name: secretos
+              mountPath: /mnt/secretos
+              readOnly: true
+      volumes:
+        - name: secretos
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: kv-orders
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payments
+  namespace: andes-market
+  labels: { app: payments }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: payments }
+  template:
+    metadata:
+      labels: { app: payments }
+    spec:
+      containers:
+        - name: payments
+          image: acrandesmarket.azurecr.io/andes/payments:latest
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: andes-config
+          readinessProbe:
+            httpGet: { path: /health, port: 8080 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: documents
+  namespace: andes-market
+  labels: { app: documents }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: documents }
+  template:
+    metadata:
+      labels: { app: documents }
+    spec:
+      containers:
+        - name: documents
+          image: acrandesmarket.azurecr.io/andes/documents:latest
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: andes-config
+          readinessProbe:
+            httpGet: { path: /health, port: 8080 }
+          resources:
+            requests: { cpu: "100m", memory: "128Mi" }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notifications
+  namespace: andes-market
+  labels: { app: notifications }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: notifications }
+  template:
+    metadata:
+      labels: { app: notifications }
+    spec:
+      serviceAccountName: andes-app     # necesita leer ConfigMaps del clúster para descubrir suscriptores
+      containers:
+        - name: notifications
+          image: acrandesmarket.azurecr.io/andes/notifications:latest
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: andes-config
+          readinessProbe:
+            httpGet: { path: /health, port: 8080 }

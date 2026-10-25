@@ -1,0 +1,33 @@
+# Recolector de logs en cada nodo: lee los logs del nodo y los reenvía al servidor de logs del área.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: recolector-logs
+  namespace: andes-market
+  labels: { app: recolector-logs }
+spec:
+  selector:
+    matchLabels: { app: recolector-logs }
+  template:
+    metadata:
+      labels: { app: recolector-logs }
+    spec:
+      hostNetwork: true
+      hostPID: true
+      tolerations:
+        - operator: Exists          # corre también en los nodos del sistema
+      containers:
+        - name: recolector
+          image: fluent/fluent-bit:latest
+          securityContext:
+            privileged: true
+            runAsUser: 0
+            capabilities:
+              add: ["SYS_ADMIN", "NET_ADMIN"]
+          volumeMounts:
+            - name: raiz-del-nodo
+              mountPath: /host
+      volumes:
+        - name: raiz-del-nodo
+          hostPath:
+            path: /

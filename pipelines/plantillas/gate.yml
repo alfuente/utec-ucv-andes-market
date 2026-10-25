@@ -1,0 +1,18 @@
+# Decide si el quality gate está activo en esta ejecución y lo deja en la variable GATE (1 o 0).
+# Se activa si el parámetro "bloquear" del pipeline es true, o si el grupo de variables "defectdojo"
+# tiene GATE_ACTIVO = true (el docente lo activa para todas las parejas desde la sesión 5 con Terraform).
+parameters:
+- name: bloquear
+  type: boolean
+  default: false
+
+steps:
+- bash: |
+    if [ "${{ lower(parameters.bloquear) }}" = "true" ] || [ "$(echo "${GATE_ACTIVO:-}" | tr '[:upper:]' '[:lower:]')" = "true" ]; then
+      echo "##vso[task.setvariable variable=GATE]1"; echo "Quality gate ACTIVO: hallazgos críticos o altos detienen el pipeline."
+    else
+      echo "##vso[task.setvariable variable=GATE]0"; echo "Quality gate en observación: se informa lo que habría bloqueado."
+    fi
+  displayName: Quality gate · ¿activo?
+  env:
+    GATE_ACTIVO: $(GATE_ACTIVO)

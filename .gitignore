@@ -1,0 +1,11 @@
+bin/
+obj/
+.vs/
+*.user
+.resultados-ensayo/
+
+# laboratorio
+lab/terraform/.terraform/
+lab/terraform/*.tfstate*
+lab/terraform/terraform.tfvars
+deploy/kind/init.sql

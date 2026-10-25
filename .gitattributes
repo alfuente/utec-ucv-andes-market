@@ -1,0 +1,6 @@
+# Los scripts bash corren en el agente Linux y en WSL: siempre con fin de línea LF, aunque se clonen en Windows
+*.sh    text eol=lf
+*.tftpl text eol=lf
+*.yml   text eol=lf
+*.yaml  text eol=lf
+*.ps1   text
