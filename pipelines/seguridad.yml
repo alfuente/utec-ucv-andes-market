@@ -24,11 +24,6 @@ pr:
     include: [ main ]
 
 parameters:
-- name: pool
-  displayName: Agentes
-  type: string
-  default: Andes-Lab
-  values: [ Andes-Lab, Microsoft-hosted ]
 - name: bloquear
   displayName: Activar el quality gate en esta ejecución (críticos y altos rompen el pipeline)
   type: boolean
@@ -38,11 +33,10 @@ parameters:
   type: boolean
   default: true
 
+# Agente propio del laboratorio (VM de Azure o su equipo). Azure DevOps no admite expresiones condicionales
+# en el pool de nivel raíz, por eso el nombre va fijo: si cambia pool_agentes en Terraform, cámbielo aquí también.
 pool:
-  ${{ if eq(parameters.pool, 'Microsoft-hosted') }}:
-    vmImage: ubuntu-24.04
-  ${{ else }}:
-    name: ${{ parameters.pool }}
+  name: Andes-Lab
 
 variables:
 - group: defectdojo
@@ -267,7 +261,7 @@ stages:
     - bash: |
         mkdir -p "$RES"
         docker run --rm -u "$(id -u):$(id -g)" -v "$(Build.SourcesDirectory):/src:ro" -v "$RES:/res" -w /src "$IMG_CHECKOV" \
-          -d deploy/infra -f azure-pipelines.yml --framework bicep azure_pipelines \
+          -d deploy/infra -f pipelines/original/azure-pipelines.yml --framework bicep azure_pipelines \
           -o cli -o json --output-file-path /res --soft-fail --compact
       displayName: Checkov (informativo)
     - template: plantillas/defectdojo.yml
