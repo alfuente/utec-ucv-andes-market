@@ -1,0 +1,30 @@
+# Capa 3 · Dependencias (Trivy fs + SBOM CycloneDX). Con una solución .NET, genera antes los lock files.
+parameters:
+- { name: modo, type: string, default: mismo-repo }
+- { name: bloquear, type: boolean, default: false }
+- { name: solucion, type: string, default: '' }     # p. ej. src/MiModulo.sln (vacío: no corre dotnet restore)
+
+jobs:
+- job: sca
+  displayName: Dependencias · Trivy y SBOM
+  steps:
+  - template: ../comun/preparar.yml
+    parameters:
+      modo: ${{ parameters.modo }}
+      bloquear: ${{ parameters.bloquear }}
+  - ${{ if ne(parameters.solucion, '') }}:
+    - bash: |
+        docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e DOTNET_CLI_HOME=/tmp -v "$CODIGO:/src" -w /src "$IMG_DOTNET_SDK" \
+          bash -c 'dotnet restore "${{ parameters.solucion }}" --use-lock-file && dotnet list "${{ parameters.solucion }}" package --vulnerable --include-transitive || true'
+      displayName: dotnet restore con lock files
+  - bash: |
+      docker run --rm -v "$CODIGO:/src:ro" -v "$RES:/res" "$IMG_TRIVY" fs /src --scanners vuln --format cyclonedx --output /res/sbom.cdx.json
+      docker run --rm -v "$CODIGO:/src:ro" -v "$RES:/res" "$IMG_TRIVY" fs /src --scanners vuln --format json --output /res/trivy-dependencias.json
+    displayName: Trivy fs + SBOM
+  - template: ../comun/defectdojo.yml
+    parameters: { scanType: Trivy Scan, archivo: $(RES)/trivy-dependencias.json, titulo: Trivy dependencias }
+  - bash: python3 "$KIT/scripts/gate.py" trivy "$RES/trivy-dependencias.json"
+    displayName: Quality gate · dependencias
+  - publish: $(RES)
+    artifact: sca-sbom
+    condition: succeededOrFailed()

@@ -117,5 +117,5 @@ y se describen en la sección 5.
 | `db/init.sql` | Esquemas y datos sintéticos |
 | `deploy/k8s` | Manifiestos de AKS |
 | `deploy/infra/main.bicep` | Infraestructura Azure |
-| `azure-pipelines.yml` | Pipeline de build y despliegue |
+| `pipelines/original/azure-pipelines.yml` | Pipeline de build y despliegue (el original del equipo, inseguro) |
 | `docker-compose.yml` | Ambiente local completo |

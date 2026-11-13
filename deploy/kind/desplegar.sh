@@ -15,6 +15,13 @@ command -v kubectl >/dev/null || { curl -fsSL -o "$BIN/kubectl" "https://dl.k8s.
 
 kind get clusters 2>/dev/null | grep -qx "$CLUSTER" || kind create cluster --name "$CLUSTER" --wait 120s
 
+# Agente en un contenedor (lab/agente-docker): el API server de kind queda en 127.0.0.1 del equipo, que el
+# contenedor no ve. Se conecta el agente a la red «kind» y se usa la dirección interna del clúster.
+if [ -n "${AGENTE_CONTENEDOR:-}" ]; then
+  docker network connect kind "$AGENTE_CONTENEDOR" 2>/dev/null || true
+  kind export kubeconfig --name "$CLUSTER" --internal
+fi
+
 docker compose -p andes build
 for svc in web gateway identity catalog orders payments documents notifications; do
   docker tag "andes-$svc" "andes-$svc:kind"

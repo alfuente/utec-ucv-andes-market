@@ -53,13 +53,16 @@ src/Services/Notifications webhooks a clientes
 db/init.sql                esquemas y datos sintéticos
 deploy/k8s                 manifiestos para AKS
 deploy/infra/main.bicep    infraestructura Azure (referencia)
-azure-pipelines.yml        pipeline original de build y despliegue (inseguro a propósito)
-pipelines/seguridad.yml    pipeline de seguridad por capas con DefectDojo
+pipelines/seguridad.yml    pipeline de seguridad por capas con DefectDojo (el que se ejecuta)
+seguridad-ci/              kit del pipeline de seguridad paralelo para los módulos (sin tocar su pipeline actual)
+pipelines/original/        pipeline original de build y despliegue (inseguro a propósito; solo se lee)
 lab/                       laboratorio en Azure DevOps como código (Terraform, agente, DefectDojo, ensayo local)
 ```
 
 ## Laboratorio en Azure DevOps
 
-Ver [`lab/README.md`](lab/README.md): Terraform crea los proyectos de las parejas, el pipeline de seguridad, el
+**Equipos del curso:** la preparación del laboratorio 4 (organización de la UCV, agente existente y kit
+`seguridad-ci/`) está en [`lab/LABORATORIO-ALUMNOS.md`](lab/LABORATORIO-ALUMNOS.md).
+
+Variante con Terraform: ver [`lab/README.md`](lab/README.md): Terraform crea los proyectos de los equipos, el pipeline de seguridad, el
 environment con aprobación y las políticas de rama; los scripts instalan el agente propio y DefectDojo.
-# utec-ucv-andes-market

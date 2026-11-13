@@ -1,5 +1,10 @@
 # Andes Market · pipeline de build y despliegue a AKS
 # Construye las 8 imágenes, las publica en ACR y aplica los manifiestos.
+#
+# MATERIAL DE REVISIÓN DEL CURSO: este es el pipeline "original" del equipo, inseguro a propósito. Se lee y se
+# escanea (Gitleaks, Checkov); no se ejecuta: en el laboratorio no existen la conexión aks-andes-admin ni el ACR.
+# Está fuera de la raíz del repositorio para que Azure DevOps no lo proponga al crear un pipeline nuevo.
+# El pipeline que se ejecuta es pipelines/seguridad.yml.
 
 trigger:
   branches:

@@ -1,9 +1,12 @@
 # Laboratorio en Azure DevOps como código
 
+> **Equipos del curso:** sigan [`LABORATORIO-ALUMNOS.md`](LABORATORIO-ALUMNOS.md) (preparación del laboratorio 4). Esta
+> página es la variante con Terraform para el docente.
+
 (c) Alejandro Fuentes de la Hoz · Curso DevSecOps UCV 2026
 
 Un `terraform apply` deja listo todo el laboratorio: la VM en Azure con DefectDojo y el agente de pipelines ya
-instalados, y en Azure DevOps los proyectos de las parejas con el pipeline de seguridad, sus variables, el
+instalados, y en Azure DevOps los proyectos de los equipos con el pipeline de seguridad, sus variables, el
 ambiente con aprobación y las políticas de rama. Lo único manual es crear dos PAT, completar un archivo de
 variables y aceptar el certificado de DefectDojo la primera vez.
 
@@ -13,13 +16,13 @@ variables y aceptar el certificado de DefectDojo la primera vez.
 |---|---|---|
 | Crear la organización de Azure DevOps y subir Andes Market a un repositorio Git suyo | Usted, una vez | dev.azure.com y GitHub/Azure Repos |
 | Crear 2 PAT (uno para Terraform, otro de 1 día para registrar el agente) | Usted, una vez | User settings → Personal access tokens |
-| Completar `lab/terraform/terraform.tfvars` (parejas, su IP, su clave SSH) | Usted, una vez | Su equipo o Azure Cloud Shell |
-| `laboratorio.sh aplicar` o `laboratorio.ps1 aplicar` (hacen `terraform apply`) | Usted, un comando | Su equipo o Azure Cloud Shell |
+| Completar `lab/terraform/terraform.tfvars` (equipos, su IP, su clave SSH) | Usted, una vez | Su computador o Azure Cloud Shell |
+| `laboratorio.sh aplicar` o `laboratorio.ps1 aplicar` (hacen `terraform apply`) | Usted, un comando | Su computador o Azure Cloud Shell |
 | VM Ubuntu en Azure, red con acceso solo desde sus IP, apagado automático diario | **Terraform** | `lab/terraform/vm.tf` |
 | Docker, kind, kubectl, DefectDojo con HTTPS, usuario admin y API key | **Terraform (cloud-init en la VM)** | `lab/terraform/vm-cloud-init.yaml.tftpl` |
 | Agente de Azure Pipelines registrado en el pool Andes-Lab | **Terraform (cloud-init en la VM)** | mismo archivo |
-| Proyectos por pareja, repositorio importado, pipelines, grupo de variables con la API key de DefectDojo, environment con aprobación, políticas de rama, permisos | **Terraform** | `lab/terraform/azuredevops.tf` |
-| Activar los quality gates para todas las parejas (sesión 5) | Usted: `laboratorio.sh gates-on` o `laboratorio.ps1 gates-on` | `terraform.tfvars` (`gate_activo`) |
+| Proyectos por equipo, repositorio importado, pipelines, grupo de variables con la API key de DefectDojo, environment con aprobación, políticas de rama, permisos | **Terraform** | `lab/terraform/azuredevops.tf` |
+| Activar los quality gates para todos los equipos (sesión 5) | Usted: `laboratorio.sh gates-on` o `laboratorio.ps1 gates-on` | `terraform.tfvars` (`gate_activo`) |
 | Encender la VM antes de cada clase | Usted: `az vm start -g rg-devsecops-lab -n vm-devsecops-lab` | Su equipo o Cloud Shell |
 | Borrar todo al terminar el curso | Usted: `laboratorio.sh destruir` o `laboratorio.ps1 destruir` | Su equipo o Cloud Shell |
 
@@ -69,7 +72,7 @@ la CLI de Azure y Git.
    después no lo necesita.
 4. **Clave SSH:** `ssh-keygen -t ed25519` y copie el contenido de `~/.ssh/id_ed25519.pub`.
 5. **Variables:** la primera ejecución de `verificar` crea `terraform.tfvars` desde el ejemplo; complételo
-   (parejas, aprobador, su IP en `ips_permitidas`, clave SSH) y vuelva a ejecutarlo. El script revisa
+   (equipos, aprobador, su IP en `ips_permitidas`, clave SSH) y vuelva a ejecutarlo. El script revisa
    herramientas, inicia sesión en Azure, toma la suscripción y **pide los PAT sin mostrarlos** si no están
    definidos como variables de entorno.
 
@@ -146,6 +149,9 @@ genera su reporte, con el gate activo el paso falla: sin evidencia no se asume q
 
 ## 6. Sin VM en Azure
 
+**Para probar todo en su computador sin costo en Azure, siga [PRUEBA-LOCAL.md](PRUEBA-LOCAL.md)** (modo local con
+`terraform.tfvars.local.ejemplo`).
+
 En una máquina Ubuntu propia o del cliente (4 vCPU, 16 GB, 100 GB, Docker):
 
 bash (Ubuntu):
@@ -170,7 +176,7 @@ Luego Terraform con `crear_vm = false`, `defectdojo_url` y `TF_VAR_defectdojo_to
 | Sesión 1 | Una ejecución ya terminada: las 8 capas, sus avisos de gate y el producto en DefectDojo. |
 | Sesión 3 | Gitleaks contradice «Key Vault para secretos»; un PR que corrige un finding pasa por revisor y pipeline; el gate con `bloquear = true`. |
 | Sesión 4 | Qué detectó cada capa y qué no, cruzado con el modelo de amenazas. |
-| Sesión 5 | Activación de los gates para todos; checklist de Microsoft; comparación entre `azure-pipelines.yml` y `pipelines/seguridad.yml`. |
+| Sesión 5 | Activación de los gates para todos; checklist de Microsoft; comparación entre `pipelines/original/azure-pipelines.yml` y `pipelines/seguridad.yml`. |
 | Sesión 6 | `deploy/kind/desplegar.sh` (o `desplegar.ps1`) levanta Andes Market en Kubernetes con todas sus fallas; Trivy config sobre los manifiestos y `trivy k8s` sobre el clúster en ejecución; corregir y ver bajar los hallazgos. |
 
 Consejo: ejecute el pipeline de demo la noche anterior y muestre esa ejecución; en vivo, solo lo corto. Si la red
@@ -182,8 +188,8 @@ falla, `lab/ensayo-local.sh` o `lab\ensayo-local.ps1` genera los mismos reportes
 | Síntoma | Causa probable |
 |---|---|
 | El agente no aparece en el pool | La instalación sigue corriendo (vea el log) o el PAT del agente venció antes de que arrancara la VM. |
-| «No hosted parallelism has been purchased or granted» | Se eligió Microsoft-hosted: use el pool Andes-Lab. |
-| El pipeline queda «Queued» mucho tiempo | Un solo trabajo paralelo por organización: otra pareja está ejecutando. |
+| «No hosted parallelism has been purchased or granted» | El pipeline quedó apuntando a agentes de Microsoft: use el pool Andes-Lab (es el que fija `pipelines/seguridad.yml`). |
+| El pipeline queda «Queued» mucho tiempo | Un solo trabajo paralelo por organización: otro equipo está ejecutando. |
 | DefectDojo no abre | La VM está apagada (`az vm start`) o su IP actual no está en `ips_permitidas`. |
 | Error CSRF al ingresar a DefectDojo | Entró por una URL distinta de `https://<ip>`. |
 | Terraform falla en `azuredevops_group_membership` | En organizaciones en español el grupo puede llamarse distinto: ajuste `grupo_colaboradores`. |

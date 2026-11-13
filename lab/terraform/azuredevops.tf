@@ -129,7 +129,7 @@ resource "azuredevops_build_definition" "original" {
     repo_type   = "TfsGit"
     repo_id     = azuredevops_git_repository.andes[each.key].id
     branch_name = "refs/heads/main"
-    yml_path    = "azure-pipelines.yml"
+    yml_path    = "pipelines/original/azure-pipelines.yml"
   }
 }
 

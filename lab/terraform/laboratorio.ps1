@@ -16,7 +16,8 @@
   Secretos (si no están definidos, el script los pide sin mostrarlos en pantalla):
     $env:AZDO_ORG_SERVICE_URL        https://dev.azure.com/<organizacion>
     $env:AZDO_PERSONAL_ACCESS_TOKEN  PAT de Terraform (alcance completo, vigencia corta)
-    $env:TF_VAR_agente_pat           PAT del agente (Agent Pools: Read & manage)
+    $env:TF_VAR_agente_pat           PAT del agente (solo con crear_vm = true)
+    $env:TF_VAR_defectdojo_token     API key v2 de DefectDojo (solo con crear_vm = false)
     $env:TF_VAR_repo_fuente_token    token de lectura del repositorio fuente (vacío si es público)
 
   Si Windows bloquea la ejecución:  Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
@@ -47,9 +48,9 @@ function Read-Variable([string]$Nombre, [string]$Texto, [switch]$Secreto, [switc
 }
 
 function Test-Laboratorio {
-    foreach ($h in 'terraform', 'az', 'ssh-keygen') {
+    foreach ($h in 'terraform', 'az') {
         if (-not (Get-Command $h -ErrorAction SilentlyContinue)) {
-            throw "Falta '$h' en el PATH. En Windows: winget install Hashicorp.Terraform Microsoft.AzureCLI (ssh-keygen viene con OpenSSH)."
+            throw "Falta '$h' en el PATH. En Windows: winget install Hashicorp.Terraform y winget install Microsoft.AzureCLI"
         }
     }
     (terraform version | Select-Object -First 1)
@@ -64,12 +65,18 @@ function Test-Laboratorio {
         Write-Host 'y vuelva a ejecutar este comando.'
         exit 1
     }
-    if (Select-String -Path terraform.tfvars -Pattern '<usuario-docente>|ejemplo\.com|AAAA\.\.\.' -Quiet) {
+    if (Select-String -Path terraform.tfvars -Pattern '<usuario-docente>|<su-|ejemplo\.com' -Quiet) {
         throw 'terraform.tfvars todavía tiene valores de ejemplo: revíselo antes de aplicar.'
     }
     Read-Variable AZDO_ORG_SERVICE_URL 'URL de la organización (https://dev.azure.com/<organizacion>)'
     Read-Variable AZDO_PERSONAL_ACCESS_TOKEN 'PAT de Terraform' -Secreto
-    Read-Variable TF_VAR_agente_pat 'PAT del agente (Agent Pools: Read & manage)' -Secreto
+    if (Select-String -Path terraform.tfvars -Pattern '^\s*crear_vm\s*=\s*false' -Quiet) {
+        Write-Host 'Modo local (crear_vm = false): no se crea nada en Azure; DefectDojo y el agente corren en su equipo.'
+        Read-Variable TF_VAR_defectdojo_token 'API key v2 de su DefectDojo local' -Secreto
+    } else {
+        if (Select-String -Path terraform.tfvars -Pattern 'AAAA\.\.\.' -Quiet) { throw 'Falta ssh_clave_publica en terraform.tfvars.' }
+        Read-Variable TF_VAR_agente_pat 'PAT del agente (Agent Pools: Read & manage)' -Secreto
+    }
     Read-Variable TF_VAR_repo_fuente_token 'Token del repositorio fuente (Enter si es público)' -Secreto -Opcional
     Write-Host 'Verificación completa.'
 }

@@ -41,3 +41,4 @@ if ($clave) { $clave } else { Write-Host "Busque la clave con: docker compose lo
 Write-Host 'API key v2: ingrese como admin → menú de usuario → API v2 Key. Úsela como defectdojo_token en Terraform.'
 Write-Host 'Si los agentes son Microsoft-hosted, DefectDojo debe ser alcanzable desde internet (VM con IP pública'
 Write-Host "restringida, o un túnel). Con agente propio en la misma máquina use DD_URL=http://localhost:$($env:DD_PORT)."
+Write-Host "Con el agente en Docker (lab\agente-docker) use DD_URL=http://host.docker.internal:$($env:DD_PORT)."

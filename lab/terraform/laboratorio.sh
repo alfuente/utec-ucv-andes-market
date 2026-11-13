@@ -14,7 +14,8 @@
 # Secretos (si no están definidos, el script los pide sin mostrarlos en pantalla):
 #   AZDO_ORG_SERVICE_URL        https://dev.azure.com/<organizacion>
 #   AZDO_PERSONAL_ACCESS_TOKEN  PAT de Terraform (alcance completo, vigencia corta)
-#   TF_VAR_agente_pat           PAT del agente (Agent Pools: Read & manage)
+#   TF_VAR_agente_pat           PAT del agente (solo con crear_vm = true)
+#   TF_VAR_defectdojo_token     API key v2 de DefectDojo (solo con crear_vm = false)
 #   TF_VAR_repo_fuente_token    token de lectura del repositorio fuente (vacío si es público)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -29,7 +30,7 @@ pedir() {   # pedir VARIABLE "descripción" [secreto] [opcional]
 }
 
 verificar() {
-  for h in terraform az ssh-keygen; do
+  for h in terraform az; do
     command -v "$h" >/dev/null || { echo "Falta '$h' en el PATH (en Azure Cloud Shell ya vienen instalados)." >&2; exit 1; }
   done
   terraform version | head -1
@@ -42,12 +43,18 @@ verificar() {
     echo "y vuelva a ejecutar este comando."
     exit 1
   fi
-  if grep -qE '<usuario-docente>|ejemplo\.com|AAAA\.\.\.' terraform.tfvars; then
+  if grep -qE '<usuario-docente>|<su-|ejemplo\.com' terraform.tfvars; then
     echo "terraform.tfvars todavía tiene valores de ejemplo: revíselo antes de aplicar." >&2; exit 1
   fi
   pedir AZDO_ORG_SERVICE_URL "URL de la organización (https://dev.azure.com/<organizacion>)"
   pedir AZDO_PERSONAL_ACCESS_TOKEN "PAT de Terraform" secreto
-  pedir TF_VAR_agente_pat "PAT del agente (Agent Pools: Read & manage)" secreto
+  if grep -qE '^[[:space:]]*crear_vm[[:space:]]*=[[:space:]]*false' terraform.tfvars; then
+    echo "Modo local (crear_vm = false): no se crea nada en Azure; DefectDojo y el agente corren en su equipo."
+    pedir TF_VAR_defectdojo_token "API key v2 de su DefectDojo local" secreto
+  else
+    if grep -qE 'AAAA\.\.\.' terraform.tfvars; then echo "Falta ssh_clave_publica en terraform.tfvars." >&2; exit 1; fi
+    pedir TF_VAR_agente_pat "PAT del agente (Agent Pools: Read & manage)" secreto
+  fi
   pedir TF_VAR_repo_fuente_token "Token del repositorio fuente (Enter si es público)" secreto opcional
   echo "Verificación completa."
 }

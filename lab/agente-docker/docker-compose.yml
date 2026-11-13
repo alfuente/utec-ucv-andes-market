@@ -1,0 +1,25 @@
+# Agente de Azure Pipelines en Docker (curso DevSecOps UCV 2026)
+#   1. cp .env.ejemplo .env   y complete AZP_URL y AZP_TOKEN
+#   2. docker compose up -d --build        (o use levantar-agente.sh / levantar-agente.ps1)
+#   3. docker compose logs -f              hasta ver «Listening for Jobs»
+services:
+  agente:
+    build: .
+    image: andes-agente:curso
+    container_name: andes-agente
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # La carpeta de trabajo se monta con la MISMA ruta en el equipo y en el contenedor: así los contenedores
+      # hermanos que lanza el pipeline (docker run -v $(Build.SourcesDirectory):/src …) ven los mismos archivos.
+      AZP_WORK: /tmp/azp/_work
+      HOME: /tmp/azp/home
+      # Datos para el pipeline cuando el agente corre en un contenedor
+      AGENTE_CONTENEDOR: andes-agente      # deploy/kind/desplegar.sh conecta este contenedor a la red de kind
+      APP_HOST: host.docker.internal       # stage DAST: la aplicación se publica en los puertos del equipo
+      KIND_RED: kind                       # stage despliegue: Trivy k8s llega al clúster por la red de kind
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /tmp/azp:/tmp/azp
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

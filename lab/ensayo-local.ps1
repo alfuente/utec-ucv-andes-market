@@ -82,7 +82,7 @@ Sube 'Kubescape JSON Importer' "$res/kubescape.json" 'Kubescape'
 
 Paso '6 · IaC de Azure, introducción (Checkov)'
 docker run --rm @u -v "${src}:/src:ro" -v "${res}:/res" -w /src (V IMG_CHECKOV) `
-    -d deploy/infra -f azure-pipelines.yml --framework bicep azure_pipelines -o cli -o json --output-file-path /res --soft-fail --compact
+    -d deploy/infra -f pipelines/original/azure-pipelines.yml --framework bicep azure_pipelines -o cli -o json --output-file-path /res --soft-fail --compact
 Sube 'Checkov Scan' "$res/results_json.json" 'Checkov IaC'
 
 if (-not $SinDast) {

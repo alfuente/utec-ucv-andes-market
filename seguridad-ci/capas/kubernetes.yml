@@ -1,0 +1,38 @@
+# Capa 5 · Manifiestos de Kubernetes (Trivy config y Kubescape). Con Helm, se renderiza antes con helm template.
+parameters:
+- { name: modo, type: string, default: mismo-repo }
+- { name: bloquear, type: boolean, default: false }
+- { name: manifiestos, type: string, default: deploy/k8s }    # carpeta con YAML, o el chart si helmChart = true
+- { name: helmChart, type: boolean, default: false }
+
+jobs:
+- job: kubernetes
+  displayName: Kubernetes · Trivy y Kubescape
+  steps:
+  - template: ../comun/preparar.yml
+    parameters:
+      modo: ${{ parameters.modo }}
+      bloquear: ${{ parameters.bloquear }}
+  - ${{ if parameters.helmChart }}:
+    - bash: |
+        mkdir -p "$CODIGO/.render"
+        docker run --rm -v "$CODIGO:/src" -w /src alpine/helm:3.19.0 template modulo "${{ parameters.manifiestos }}" > "$CODIGO/.render/manifiestos.yaml"
+        echo "##vso[task.setvariable variable=OBJETIVO_K8S].render"
+      displayName: helm template
+  - ${{ else }}:
+    - bash: echo "##vso[task.setvariable variable=OBJETIVO_K8S]${{ parameters.manifiestos }}"
+      displayName: Carpeta de manifiestos
+  - bash: |
+      docker run --rm -v "$CODIGO:/src:ro" -v "$RES:/res" "$IMG_TRIVY" config "/src/$OBJETIVO_K8S" --format json --output /res/trivy-k8s.json
+      docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$CODIGO:/src:ro" -v "$RES:/res" "$IMG_KUBESCAPE" \
+        scan framework nsa,mitre "/src/$OBJETIVO_K8S" --format json --output /res/kubescape.json || true
+    displayName: Trivy config y Kubescape
+  - template: ../comun/defectdojo.yml
+    parameters: { scanType: Trivy Scan, archivo: $(RES)/trivy-k8s.json, titulo: Trivy Kubernetes }
+  - template: ../comun/defectdojo.yml
+    parameters: { scanType: Kubescape JSON Importer, archivo: $(RES)/kubescape.json, titulo: Kubescape }
+  - bash: python3 "$KIT/scripts/gate.py" trivy-config "$RES/trivy-k8s.json"
+    displayName: Quality gate · Kubernetes
+  - publish: $(RES)
+    artifact: kubernetes
+    condition: succeededOrFailed()

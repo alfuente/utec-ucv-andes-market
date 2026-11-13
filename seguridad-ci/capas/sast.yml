@@ -1,0 +1,25 @@
+# Capa 2 · Código propio (SAST con Semgrep)
+parameters:
+- { name: modo, type: string, default: mismo-repo }
+- { name: bloquear, type: boolean, default: false }
+- { name: reglas, type: string, default: '--config p/csharp --config p/owasp-top-ten' }
+
+jobs:
+- job: sast
+  displayName: SAST · Semgrep
+  steps:
+  - template: ../comun/preparar.yml
+    parameters:
+      modo: ${{ parameters.modo }}
+      bloquear: ${{ parameters.bloquear }}
+  - bash: |
+      docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$CODIGO:/src" -v "$RES:/res" -w /src "$IMG_SEMGREP" \
+        semgrep scan ${{ parameters.reglas }} --metrics off --json-output /res/semgrep.json --sarif-output /res/semgrep.sarif
+    displayName: Semgrep
+  - template: ../comun/defectdojo.yml
+    parameters: { scanType: Semgrep JSON Report, archivo: $(RES)/semgrep.json, titulo: Semgrep }
+  - bash: python3 "$KIT/scripts/gate.py" semgrep "$RES/semgrep.json"
+    displayName: Quality gate · SAST
+  - publish: $(RES)
+    artifact: sast
+    condition: succeededOrFailed()

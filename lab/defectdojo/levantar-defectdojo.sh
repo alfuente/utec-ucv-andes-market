@@ -19,8 +19,9 @@ for i in $(seq 1 60); do
   sleep 10
 done
 echo "------------------------------------------------------------------"
-echo "DefectDojo: http://$(hostname -I | awk "{print \$1}"):${DD_PORT}   (usuario admin)"
+echo "DefectDojo: http://localhost:${DD_PORT}   (usuario admin)"
 docker compose logs initializer | grep "Admin password:" || echo "Busque la clave con: docker compose logs initializer | grep 'Admin password'"
 echo "API key v2: ingrese como admin → menú de usuario → API v2 Key. Úsela como defectdojo_token en Terraform."
 echo "Si los agentes son Microsoft-hosted, DefectDojo debe ser alcanzable desde internet (VM con IP pública"
-echo "restringida, o un túnel). Con agente propio en la misma máquina use DD_URL=http://localhost:8800."
+echo "restringida, o un túnel). Con agente instalado en la misma máquina use DD_URL=http://localhost:8800;"
+echo "con el agente en Docker (lab/agente-docker) use DD_URL=http://host.docker.internal:8800."

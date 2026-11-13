@@ -1,0 +1,49 @@
+# Capa 4 · Contenedores: Hadolint y Trivy config sobre los Dockerfiles, y Trivy image sobre cada imagen construida.
+parameters:
+- { name: modo, type: string, default: mismo-repo }
+- { name: bloquear, type: boolean, default: false }
+- name: imagenes            # lista de imágenes a construir y escanear
+  type: object
+  default: []
+  #  - nombre: api
+  #    dockerfile: src/Api/Dockerfile
+  #    contexto: .
+
+jobs:
+- job: contenedores
+  displayName: Contenedores · Hadolint y Trivy
+  timeoutInMinutes: 50
+  steps:
+  - template: ../comun/preparar.yml
+    parameters:
+      modo: ${{ parameters.modo }}
+      bloquear: ${{ parameters.bloquear }}
+  - bash: |
+      cd "$CODIGO"
+      DFS=$(git ls-files '*Dockerfile' '*Dockerfile.*')
+      [ -n "$DFS" ] || { echo "El repo no tiene Dockerfiles: capa no aplicable."; echo '[]' > "$RES/hadolint.json"; echo '{"Results":[]}' > "$RES/trivy-dockerfiles.json"; exit 0; }
+      docker run --rm -v "$CODIGO:/src:ro" -w /src "$IMG_HADOLINT" hadolint --format json --failure-threshold none $DFS > "$RES/hadolint.json"
+      docker run --rm -v "$CODIGO:/src:ro" -v "$RES:/res" "$IMG_TRIVY" config /src --format json --output /res/trivy-dockerfiles.json
+    displayName: Hadolint y Trivy config
+  - template: ../comun/defectdojo.yml
+    parameters: { scanType: Hadolint Dockerfile check, archivo: $(RES)/hadolint.json, titulo: Hadolint }
+  - template: ../comun/defectdojo.yml
+    parameters: { scanType: Trivy Scan, archivo: $(RES)/trivy-dockerfiles.json, titulo: Trivy Dockerfiles }
+  - ${{ each img in parameters.imagenes }}:
+    - bash: |
+        docker build -f "$CODIGO/${{ img.dockerfile }}" -t "seguridad-ci/${{ img.nombre }}:$(Build.BuildId)" "$CODIGO/${{ img.contexto }}"
+        docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$RES:/res" "$IMG_TRIVY" \
+          image --format json --output "/res/trivy-imagen-${{ img.nombre }}.json" "seguridad-ci/${{ img.nombre }}:$(Build.BuildId)"
+      displayName: 'Construir y escanear la imagen ${{ img.nombre }}'
+    - template: ../comun/defectdojo.yml
+      parameters: { scanType: Trivy Scan, archivo: '$(RES)/trivy-imagen-${{ img.nombre }}.json', titulo: 'Trivy imagen ${{ img.nombre }}' }
+  - bash: |
+      python3 "$KIT/scripts/gate.py" hadolint "$RES/hadolint.json"; a=$?
+      python3 "$KIT/scripts/gate.py" trivy-config "$RES/trivy-dockerfiles.json"; b=$?
+      c=0
+      for f in "$RES"/trivy-imagen-*.json; do [ -f "$f" ] || continue; python3 "$KIT/scripts/gate.py" trivy "$f" || c=1; done
+      exit $(( a || b || c ))
+    displayName: Quality gate · contenedores
+  - publish: $(RES)
+    artifact: contenedores
+    condition: succeededOrFailed()

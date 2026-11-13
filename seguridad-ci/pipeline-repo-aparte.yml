@@ -1,0 +1,132 @@
+# Pipeline de seguridad PARALELO · opción B: el kit vive en un repo de plantillas y el módulo no se toca
+# (c) Alejandro Fuentes de la Hoz · Curso DevSecOps UCV 2026
+#
+# Úsela cuando no quiera agregar ni un archivo al repo del módulo (por ejemplo, un sistema productivo):
+#   1. Cree un repo «devsecops-plantillas» en el mismo proyecto y copie ahí la carpeta seguridad-ci/.
+#   2. Cree el pipeline desde ese repo: Existing Azure Pipelines YAML file → /seguridad-ci/pipeline-repo-aparte.yml
+#   3. La primera vez, autorice el acceso al repo del módulo (Permit).
+# El pipeline hace checkout de los dos repos: el kit en s/kit y el módulo en s/codigo.
+
+trigger: none
+pr: none
+
+resources:
+  repositories:
+  - repository: modulo
+    type: git
+    name: MiProyecto/mi-modulo         # PERSONALICE: <proyecto>/<repo del módulo>
+    ref: main
+    # trigger:                         # descomente para correr con cada cambio en main del módulo
+    #   branches: { include: [ main ] }
+
+parameters:
+- name: bloquear
+  displayName: Activar el quality gate en esta ejecución (solo afecta a este pipeline)
+  type: boolean
+  default: false
+- { name: capaSecretos,     displayName: "Capa 1 · Secretos (sesión 4)",       type: boolean, default: true }
+- { name: capaSast,         displayName: "Capa 2 · SAST (sesión 4)",           type: boolean, default: true }
+- { name: capaSca,          displayName: "Capa 3 · Dependencias (sesión 4)",   type: boolean, default: true }
+- { name: capaContenedores, displayName: "Capa 4 · Contenedores (sesión 5)",   type: boolean, default: false }
+- { name: capaKubernetes,   displayName: "Capa 5 · Kubernetes (sesión 6)",     type: boolean, default: false }
+- { name: capaDast,         displayName: "Capa 6 · DAST contra un ambiente de prueba", type: boolean, default: false }
+- name: urlDast
+  displayName: URL del ambiente de prueba para DAST (sin datos reales; "-" = no ejecutar)
+  type: string
+  default: "-"
+
+pool:
+  name: Andes-Lab                      # PERSONALICE
+
+variables:
+- group: defectdojo
+- name: CODIGO
+  value: $(Agent.BuildDirectory)/s/codigo
+- name: KIT
+  value: $(Agent.BuildDirectory)/s/kit/seguridad-ci
+- name: RES
+  value: $(Build.ArtifactStagingDirectory)/resultados
+- name: IMG_GITLEAKS
+  value: zricethezav/gitleaks:v8.30.0
+- name: IMG_SEMGREP
+  value: semgrep/semgrep:1.181.0
+- name: IMG_TRIVY
+  value: aquasec/trivy:0.76.0
+- name: IMG_HADOLINT
+  value: hadolint/hadolint:v2.15.0
+- name: IMG_KUBESCAPE
+  value: quay.io/kubescape/kubescape-cli:v4.0.15
+- name: IMG_ZAP
+  value: ghcr.io/zaproxy/zaproxy:2.17.0
+- name: IMG_DOTNET_SDK
+  value: mcr.microsoft.com/dotnet/sdk:8.0
+
+stages:
+- ${{ if parameters.capaSecretos }}:
+  - stage: Secretos
+    displayName: 1 · Secretos
+    dependsOn: []
+    jobs:
+    - template: capas/secretos.yml
+      parameters:
+        modo: repo-aparte
+        bloquear: ${{ parameters.bloquear }}
+
+- ${{ if parameters.capaSast }}:
+  - stage: SAST
+    displayName: 2 · Código propio (SAST)
+    dependsOn: []
+    jobs:
+    - template: capas/sast.yml
+      parameters:
+        modo: repo-aparte
+        bloquear: ${{ parameters.bloquear }}
+        reglas: --config p/csharp --config p/owasp-top-ten       # PERSONALICE: reglas según el lenguaje del módulo
+
+- ${{ if parameters.capaSca }}:
+  - stage: SCA
+    displayName: 3 · Dependencias (SCA + SBOM)
+    dependsOn: []
+    jobs:
+    - template: capas/sca.yml
+      parameters:
+        modo: repo-aparte
+        bloquear: ${{ parameters.bloquear }}
+        solucion: src/MiModulo.sln                                  # PERSONALICE: su solución .NET (o vacío)
+
+- ${{ if parameters.capaContenedores }}:
+  - stage: Contenedores
+    displayName: 4 · Contenedores
+    dependsOn: []
+    jobs:
+    - template: capas/contenedores.yml
+      parameters:
+        modo: repo-aparte
+        bloquear: ${{ parameters.bloquear }}
+        imagenes:                                                   # PERSONALICE: una entrada por imagen
+        - nombre: api
+          dockerfile: src/Api/Dockerfile
+          contexto: .
+
+- ${{ if parameters.capaKubernetes }}:
+  - stage: Kubernetes
+    displayName: 5 · Kubernetes
+    dependsOn: []
+    jobs:
+    - template: capas/kubernetes.yml
+      parameters:
+        modo: repo-aparte
+        bloquear: ${{ parameters.bloquear }}
+        manifiestos: deploy/k8s                                     # PERSONALICE: carpeta de manifiestos o chart
+        helmChart: false
+
+- ${{ if and(parameters.capaDast, ne(parameters.urlDast, '-')) }}:
+  - stage: DAST
+    displayName: 6 · DAST (ambiente de prueba)
+    dependsOn: []
+    jobs:
+    - template: capas/dast.yml
+      parameters:
+        modo: repo-aparte
+        bloquear: ${{ parameters.bloquear }}
+        url: ${{ parameters.urlDast }}

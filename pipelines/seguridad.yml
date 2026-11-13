@@ -11,7 +11,8 @@
 #     parejas, con GATE_ACTIVO = true en el grupo de variables "defectdojo" (Terraform: gate_activo = true).
 #     Con la política de rama, un PR con críticos o altos ya no puede integrarse a main.
 #
-# Requisitos del agente: Linux con Docker (el agente propio que instala lab/terraform lo trae todo).
+# Requisitos del agente: Linux con Docker. Sirven el agente propio que instala lab/terraform o lab/agente, y el
+# agente en un contenedor de lab/agente-docker (define APP_HOST, KIND_RED y AGENTE_CONTENEDOR).
 
 trigger:
   branches:
@@ -284,9 +285,10 @@ stages:
       parameters:
         bloquear: ${{ parameters.bloquear }}
     - bash: |
+        # APP_HOST: lo define el agente en Docker (host.docker.internal); en un agente instalado en el equipo es localhost
         docker compose -p andes up -d --build
         for i in $(seq 1 60); do
-          curl -fsS http://localhost:8080/health >/dev/null 2>&1 && curl -fsS http://localhost:8081/health >/dev/null 2>&1 && { echo "Aplicación arriba"; exit 0; }
+          curl -fsS "http://${APP_HOST:-localhost}:8080/health" >/dev/null 2>&1 && curl -fsS "http://${APP_HOST:-localhost}:8081/health" >/dev/null 2>&1 && { echo "Aplicación arriba"; exit 0; }
           sleep 5
         done
         docker compose -p andes ps; docker compose -p andes logs --tail 50; exit 1
@@ -328,9 +330,10 @@ stages:
               KIND_VERSION: $(KIND_VERSION)
           - bash: |
               mkdir -p "$RES"
-              docker run --rm --network host -v "$HOME/.kube:/root/.kube:ro" -v "$RES:/res" "$IMG_TRIVY" \
+              # KIND_RED: lo define el agente en Docker (red «kind»); en un agente instalado en el equipo es host
+              docker run --rm --network "${KIND_RED:-host}" -v "$HOME/.kube:/root/.kube:ro" -v "$RES:/res" "$IMG_TRIVY" \
                 k8s --include-namespaces andes-market --report summary --format table || true
-              docker run --rm --network host -v "$HOME/.kube:/root/.kube:ro" -v "$RES:/res" "$IMG_TRIVY" \
+              docker run --rm --network "${KIND_RED:-host}" -v "$HOME/.kube:/root/.kube:ro" -v "$RES:/res" "$IMG_TRIVY" \
                 k8s --include-namespaces andes-market --report all --format json --output /res/trivy-cluster.json || true
             displayName: Trivy k8s sobre el clúster en ejecución
           - bash: kind delete cluster --name andes-lab || true

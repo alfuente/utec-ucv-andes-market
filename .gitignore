@@ -9,3 +9,6 @@ lab/terraform/.terraform/
 lab/terraform/*.tfstate*
 lab/terraform/terraform.tfvars
 deploy/kind/init.sql
+
+# agente en Docker
+lab/agente-docker/.env
