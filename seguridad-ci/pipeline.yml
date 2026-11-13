@@ -91,7 +91,7 @@ stages:
       parameters:
         modo: mismo-repo
         bloquear: ${{ parameters.bloquear }}
-        solucion: src/MiModulo.sln                                  # PERSONALICE: su solución .NET (o vacío)
+        solucion: src/AndesMarket.sln                                  # PERSONALICE: su solución .NET (o vacío)
 
 - ${{ if parameters.capaContenedores }}:
   - stage: Contenedores
