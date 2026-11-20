@@ -7,6 +7,8 @@ cd "$(dirname "$0")/../.."
 # Imágenes fijadas en pipelines/seguridad.yml (IMG_*) y las de docker-compose.yml
 mapfile -t IMAGENES < <(grep -A1 -E '^- name: IMG_' pipelines/seguridad.yml | awk '/value:/{print $2}')
 IMAGENES+=(mcr.microsoft.com/mssql/server:2022-latest mcr.microsoft.com/azure-storage/azurite)
+# Sesiones 5 y 6: SonarQube, su scanner y Terraform
+IMAGENES+=(sonarqube:community sonarsource/sonar-scanner-cli:11 hashicorp/terraform:1.13)
 for img in "${IMAGENES[@]}"; do
   echo "== docker pull $img"
   docker pull "$img"

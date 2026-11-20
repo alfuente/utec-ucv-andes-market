@@ -1,0 +1,44 @@
+# Capa IaC · Checkov sobre Terraform, Bicep/ARM, manifiestos de Kubernetes y pipelines (sesión 6).
+# Checkov sin API key no informa severidad: el gate bloquea por una lista de checks (parámetro «bloqueantes»);
+# si la lista está vacía, cualquier check fallido cuenta. El SARIF va a la capa SonarQube.
+# (c) Alejandro Fuentes de la Hoz · Curso DevSecOps UCV 2026
+parameters:
+- { name: modo, type: string, default: mismo-repo }
+- { name: bloquear, type: boolean, default: false }
+- name: directorios          # carpetas con IaC, separadas por espacio
+  type: string
+  default: 'deploy/infra'
+- name: politicas            # carpeta con políticas propias de la organización (vacío: ninguna)
+  type: string
+  default: ''
+- name: bloqueantes          # IDs de checks que rompen el pipeline con el gate activo, separados por coma
+  type: string
+  default: ''
+- name: extra                # opciones adicionales de Checkov (p. ej. --skip-check CKV_X)
+  type: string
+  default: ''
+
+jobs:
+- job: iac
+  displayName: IaC · Checkov
+  timeoutInMinutes: 20
+  steps:
+  - template: ../comun/preparar.yml
+    parameters:
+      modo: ${{ parameters.modo }}
+      bloquear: ${{ parameters.bloquear }}
+  - bash: |
+      ARGS=()
+      for d in ${{ parameters.directorios }}; do ARGS+=(-d "$d"); done
+      [ -n "${{ parameters.politicas }}" ] && ARGS+=(--external-checks-dir "${{ parameters.politicas }}")
+      docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$CODIGO:/src:ro" -v "$RES:/res" -w /src "$IMG_CHECKOV" \
+        "${ARGS[@]}" ${{ parameters.extra }} -o cli -o json -o sarif --output-file-path /res --soft-fail --compact
+      mkdir -p "$RES/sarif" && cp "$RES/results_sarif.sarif" "$RES/sarif/checkov.sarif" 2>/dev/null || true
+    displayName: Checkov
+  - bash: python3 "$KIT/scripts/gate.py" checkov "$RES/results_json.json"
+    displayName: Quality gate · IaC
+    env:
+      CHECKOV_BLOQUEANTES: ${{ parameters.bloqueantes }}
+  - publish: $(RES)
+    artifact: iac
+    condition: succeededOrFailed()

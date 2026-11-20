@@ -1,0 +1,68 @@
+# Capa SonarQube · lugar central de resultados (reemplaza a DefectDojo desde la sesión 5).
+#   1. SonarQube analiza el repo con sus propias reglas: Docker, Kubernetes, Terraform, Bicep/ARM y otros lenguajes.
+#   2. Importa los SARIF que dejaron las demás capas de esta ejecución (Hadolint, Trivy, Kubescape, Checkov,
+#      Gitleaks, Semgrep) con sonar.sarifReportPaths.
+#   3. Consulta el quality gate del proyecto: con el gate activo rompe ESTE pipeline; si no, solo avisa.
+# Necesita el grupo de variables «sonarqube»: SONAR_URL, SONAR_TOKEN (secreta) y SONAR_PROYECTO.
+# (c) Alejandro Fuentes de la Hoz · Curso DevSecOps UCV 2026
+parameters:
+- { name: modo, type: string, default: mismo-repo }
+- { name: bloquear, type: boolean, default: false }
+- name: exclusiones
+  type: string
+  default: '**/bin/**,**/obj/**,**/wwwroot/lib/**,.sonar-sarif/**,.scannerwork/**'
+
+jobs:
+- job: sonarqube
+  displayName: SonarQube · análisis y resultados centralizados
+  timeoutInMinutes: 30
+  steps:
+  - template: ../comun/preparar.yml
+    parameters:
+      modo: ${{ parameters.modo }}
+      bloquear: ${{ parameters.bloquear }}
+  - download: current
+    patterns: '**/sarif/**'
+    displayName: Reportes SARIF de las demás capas
+  - bash: |
+      if [ -z "${SONAR_URL:-}" ] || [ -z "${SONAR_TOKEN:-}" ]; then
+        echo "##vso[task.logissue type=warning]Sin SONAR_URL o SONAR_TOKEN en el grupo «sonarqube»: no se analiza."; exit 0
+      fi
+      # 1) SARIF de las capas → rutas relativas al repo, líneas válidas, imágenes ancladas a su Dockerfile
+      mapfile -t REPORTES < <(find "$(Pipeline.Workspace)" -path '*/sarif/*.sarif' -type f | sort)
+      ANCLAS=()
+      while IFS= read -r linea; do [ -n "$linea" ] && ANCLAS+=(--ancla "$linea"); done < <(cat $(find "$(Pipeline.Workspace)" -path '*/sarif/anclas.txt' -type f) /dev/null)
+      rm -rf "$CODIGO/.sonar-sarif"
+      python3 "$KIT/scripts/sarif-a-sonar.py" --repo "$CODIGO" --salida "$CODIGO/.sonar-sarif" "${ANCLAS[@]}" \
+        --solo-error trivy-imagen --solo-error trivy-dependencias "${REPORTES[@]}"
+      LISTA=$(cd "$CODIGO" && ls .sonar-sarif/*.sarif 2>/dev/null | paste -sd, -)
+      echo "Reportes importados: ${LISTA:-ninguno}"
+      SARIF=(); [ -n "$LISTA" ] && SARIF=(-Dsonar.sarifReportPaths="$LISTA")
+      # 2) Análisis de SonarQube + importación. SONAR_RED: «host» con el agente instalado en la máquina,
+      #    «bridge» con el agente en Docker (SONAR_URL=http://host.docker.internal:9000).
+      docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e SONAR_USER_HOME=/tmp/.sonar \
+        --network "${SONAR_RED:-host}" --add-host host.docker.internal:host-gateway \
+        -e SONAR_HOST_URL="$SONAR_URL" -e SONAR_TOKEN="$SONAR_TOKEN" \
+        -v "$CODIGO:/usr/src" -w /usr/src "$IMG_SONAR_SCANNER" \
+        -Dsonar.projectKey="$SONAR_PROYECTO" -Dsonar.projectName="$SONAR_PROYECTO" \
+        -Dsonar.projectVersion="$(Build.BuildNumber)" \
+        -Dsonar.sources=. -Dsonar.exclusions="${{ parameters.exclusiones }}" \
+        "${SARIF[@]}" \
+        -Dsonar.scm.disabled=true
+    displayName: SonarQube · análisis e importación de SARIF
+    env:
+      SONAR_URL: $(SONAR_URL)
+      SONAR_TOKEN: $(SONAR_TOKEN)
+      SONAR_PROYECTO: $(SONAR_PROYECTO)
+  - bash: python3 "$KIT/scripts/sonar-gate.py" "$CODIGO/.scannerwork/report-task.txt"
+    displayName: Quality gate · SonarQube
+    env:
+      SONAR_URL: $(SONAR_URL)
+      SONAR_TOKEN: $(SONAR_TOKEN)
+  - bash: |
+      mkdir -p "$RES" && cp -r "$CODIGO/.sonar-sarif" "$RES/" 2>/dev/null || true
+    displayName: Copiar los SARIF normalizados
+    condition: succeededOrFailed()
+  - publish: $(RES)
+    artifact: sonarqube
+    condition: succeededOrFailed()

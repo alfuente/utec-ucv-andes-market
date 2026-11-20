@@ -20,6 +20,8 @@ jobs:
   - bash: |
       docker run --rm -v "$CODIGO:/src:ro" -v "$RES:/res" "$IMG_TRIVY" fs /src --scanners vuln --format cyclonedx --output /res/sbom.cdx.json
       docker run --rm -v "$CODIGO:/src:ro" -v "$RES:/res" "$IMG_TRIVY" fs /src --scanners vuln --format json --output /res/trivy-dependencias.json
+      mkdir -p "$RES/sarif"
+      docker run --rm -v "$RES:/res" "$IMG_TRIVY" convert --format sarif --output /res/sarif/trivy-dependencias.sarif /res/trivy-dependencias.json || true
     displayName: Trivy fs + SBOM
   - template: ../comun/defectdojo.yml
     parameters: { scanType: Trivy Scan, archivo: $(RES)/trivy-dependencias.json, titulo: Trivy dependencias }

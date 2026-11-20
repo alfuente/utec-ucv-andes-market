@@ -1,0 +1,25 @@
+# SonarQube Community Build para el laboratorio (sesiones 5 y 6). Reemplaza a DefectDojo como lugar central
+# de resultados: SonarQube analiza el repo y además importa los SARIF de las demás herramientas.
+#   Levantar:  .\lab\sonarqube\levantar-sonarqube.ps1   (Linux: levantar-sonarqube.sh)  →  http://localhost:9000
+#   Detener:   docker compose -f lab\sonarqube\docker-compose.yml down     (los datos quedan en los volúmenes)
+# Solo para el equipo local: base de datos H2 embebida (no apta para producción) y chequeos de Elasticsearch
+# desactivados para que arranque en Docker Desktop/WSL sin tocar vm.max_map_count.
+# (c) Alejandro Fuentes de la Hoz · Curso DevSecOps UCV 2026
+services:
+  sonarqube:
+    image: ${SONAR_IMAGEN:-sonarqube:community}
+    container_name: sonarqube
+    restart: unless-stopped
+    stop_grace_period: 2m
+    ports: ["9000:9000"]
+    environment:
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"   # solo laboratorio; en un servidor real ajuste vm.max_map_count=524288
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_extensions:/opt/sonarqube/extensions
+      - sonarqube_logs:/opt/sonarqube/logs
+
+volumes:
+  sonarqube_data:
+  sonarqube_extensions:
+  sonarqube_logs:

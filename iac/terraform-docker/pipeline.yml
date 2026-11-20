@@ -1,0 +1,89 @@
+# Pipeline de infraestructura como código: plan en cada ejecución, apply solo con aprobación.
+# Despliega Andes Market sobre el Docker del agente con Terraform (sesión 5 · introducción a IaC).
+# Cree el pipeline con: Pipelines → New pipeline → su repo → Existing Azure Pipelines YAML file → /iac/terraform-docker/pipeline.yml
+# Requisitos: agente Linux con Docker (el del curso) y un environment «andes-iac» con aprobación (Pipelines → Environments).
+# (c) Alejandro Fuentes de la Hoz · Curso DevSecOps UCV 2026
+
+trigger: none
+pr: none                      # en Azure Repos: política de rama (Build validation) que corre solo el plan
+
+parameters:
+- name: construirImagenes
+  displayName: Construir antes las imágenes de Andes Market (docker compose -p andes build)
+  type: boolean
+  default: true
+- name: accion
+  displayName: Acción
+  type: string
+  default: plan-y-apply
+  values: [ plan, plan-y-apply, destruir ]
+
+pool:
+  name: Andes-Lab             # su pool con Docker
+
+variables:
+- name: IMG_TERRAFORM
+  value: hashicorp/terraform:1.13
+- name: DIR
+  value: iac/terraform-docker
+- name: RES
+  value: $(Build.ArtifactStagingDirectory)/terraform
+
+stages:
+- stage: Plan
+  displayName: Plan
+  jobs:
+  - job: plan
+    displayName: terraform plan
+    steps:
+    - checkout: self
+    - ${{ if parameters.construirImagenes }}:
+      - bash: docker compose -p andes build
+        displayName: Construir las imágenes (primera vez 10 a 20 min; después usa la caché)
+    - bash: |
+        mkdir -p "$RES"
+        ACCION=""; [ "${{ parameters.accion }}" = "destruir" ] && ACCION="-destroy"
+        # El estado se guarda en el volumen de Docker «andes-tf-estado»: sobrevive entre ejecuciones del pipeline.
+        # TF_DATA_DIR fuera del repo y chown al final: no quedan archivos de root en la carpeta de trabajo del agente.
+        docker run --rm --entrypoint sh -e TF_DATA_DIR=/tmp/tfdata -e TF_IN_AUTOMATION=1 \
+          -v /var/run/docker.sock:/var/run/docker.sock -v andes-tf-estado:/estado \
+          -v "$(Build.SourcesDirectory):/src" -v "$RES:/res" -w "/src/$DIR" "$IMG_TERRAFORM" -c "
+            (terraform fmt -check -diff || echo '##vso[task.logissue type=warning]terraform fmt: hay diferencias de formato') &&
+            terraform init -input=false -backend-config=path=/estado/terraform.tfstate &&
+            terraform validate &&
+            terraform plan -input=false $ACCION -var docker_host=unix:///var/run/docker.sock -out=/res/tfplan -detailed-exitcode; rc=\$?;
+            terraform show -no-color /res/tfplan > /res/plan.txt 2>/dev/null;
+            chown -R $(id -u):$(id -g) /res .terraform.lock.hcl 2>/dev/null; [ \$rc -eq 1 ] && exit 1;
+            if [ \$rc -eq 2 ]; then echo '##vso[task.setvariable variable=hayCambios;isOutput=true]true'; else echo 'Sin cambios: la infraestructura ya coincide con el código.'; fi; exit 0"
+      name: plan
+      displayName: fmt · init · validate · plan
+    - bash: cat "$RES/plan.txt" 2>/dev/null || true
+      displayName: Plan legible (revíselo antes de aprobar)
+    - publish: $(RES)
+      artifact: plan
+
+- ${{ if ne(parameters.accion, 'plan') }}:
+  - stage: Aplicar
+    displayName: Apply (con aprobación)
+    dependsOn: Plan
+    condition: and(succeeded(), eq(dependencies.Plan.outputs['plan.plan.hayCambios'], 'true'))
+    jobs:
+    - deployment: apply
+      displayName: terraform apply
+      environment: andes-iac              # la aprobación se configura en el environment
+      strategy:
+        runOnce:
+          deploy:
+            steps:
+            - checkout: self
+            - download: current
+              artifact: plan
+            - bash: |
+                # Se aplica EXACTAMENTE el plan aprobado: si el estado cambió desde el plan, Terraform lo rechaza.
+                docker run --rm --entrypoint sh -e TF_DATA_DIR=/tmp/tfdata -e TF_IN_AUTOMATION=1 \
+                  -v /var/run/docker.sock:/var/run/docker.sock -v andes-tf-estado:/estado \
+                  -v "$(Build.SourcesDirectory):/src" -v "$(Pipeline.Workspace)/plan:/res:ro" -w "/src/$DIR" "$IMG_TERRAFORM" -c "
+                    terraform init -input=false -backend-config=path=/estado/terraform.tfstate &&
+                    terraform apply -input=false /res/tfplan && terraform output; rc=\$?;
+                    chown $(id -u):$(id -g) .terraform.lock.hcl 2>/dev/null; exit \$rc"
+              displayName: terraform apply del plan aprobado

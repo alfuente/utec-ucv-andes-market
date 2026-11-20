@@ -28,7 +28,9 @@ parameters:
 - { name: capaSast,         displayName: "Capa 2 · SAST (sesión 4)",           type: boolean, default: true }
 - { name: capaSca,          displayName: "Capa 3 · Dependencias (sesión 4)",   type: boolean, default: true }
 - { name: capaContenedores, displayName: "Capa 4 · Contenedores (sesión 5)",   type: boolean, default: false }
-- { name: capaKubernetes,   displayName: "Capa 5 · Kubernetes (sesión 6)",     type: boolean, default: false }
+- { name: capaKubernetes,   displayName: "Capa 5 · Kubernetes (sesión 5)",     type: boolean, default: false }
+- { name: capaIac,          displayName: "Capa 7 · IaC con Checkov (sesión 6)",  type: boolean, default: false }
+- { name: capaSonar,        displayName: "Resultados en SonarQube (sesión 5)",   type: boolean, default: true }
 - { name: capaDast,         displayName: "Capa 6 · DAST contra un ambiente de prueba", type: boolean, default: false }
 - name: urlDast
   displayName: URL del ambiente de prueba para DAST (sin datos reales; "-" = no ejecutar)
@@ -40,6 +42,7 @@ pool:
 
 variables:
 - group: defectdojo
+- group: sonarqube     # SONAR_URL, SONAR_TOKEN (secreta), SONAR_PROYECTO (sesión 5: reemplaza a DefectDojo)
 - name: CODIGO
   value: $(Agent.BuildDirectory)/s/codigo
 - name: KIT
@@ -56,6 +59,10 @@ variables:
   value: hadolint/hadolint:v2.15.0
 - name: IMG_KUBESCAPE
   value: quay.io/kubescape/kubescape-cli:v4.0.15
+- name: IMG_CHECKOV
+  value: bridgecrew/checkov:3.3.29
+- name: IMG_SONAR_SCANNER
+  value: sonarsource/sonar-scanner-cli:11
 - name: IMG_ZAP
   value: ghcr.io/zaproxy/zaproxy:2.17.0
 - name: IMG_DOTNET_SDK
@@ -130,3 +137,39 @@ stages:
         modo: repo-aparte
         bloquear: ${{ parameters.bloquear }}
         url: ${{ parameters.urlDast }}
+
+- ${{ if parameters.capaIac }}:
+  - stage: IaC
+    displayName: 7 · IaC (Checkov)
+    dependsOn: []
+    jobs:
+    - template: capas/iac.yml
+      parameters:
+        modo: repo-aparte
+        bloquear: ${{ parameters.bloquear }}
+        directorios: 'deploy/infra'                    # PERSONALICE
+        politicas: ''                                               # sesión 6: carpeta de políticas propias
+        bloqueantes: ''                                             # sesión 6: IDs de checks que bloquean
+
+- ${{ if parameters.capaSonar }}:
+  - stage: SonarQube
+    displayName: Resultados en SonarQube
+    dependsOn:                                                      # espera a las capas que se ejecutaron
+    - ${{ if parameters.capaSecretos }}:
+      - Secretos
+    - ${{ if parameters.capaSast }}:
+      - SAST
+    - ${{ if parameters.capaSca }}:
+      - SCA
+    - ${{ if parameters.capaContenedores }}:
+      - Contenedores
+    - ${{ if parameters.capaKubernetes }}:
+      - Kubernetes
+    - ${{ if parameters.capaIac }}:
+      - IaC
+    condition: not(canceled())                                      # corre aunque alguna capa haya fallado
+    jobs:
+    - template: capas/sonarqube.yml
+      parameters:
+        modo: repo-aparte
+        bloquear: ${{ parameters.bloquear }}

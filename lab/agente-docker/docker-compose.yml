@@ -18,6 +18,7 @@ services:
       AGENTE_CONTENEDOR: andes-agente      # deploy/kind/desplegar.sh conecta este contenedor a la red de kind
       APP_HOST: host.docker.internal       # stage DAST: la aplicación se publica en los puertos del equipo
       KIND_RED: kind                       # stage despliegue: Trivy k8s llega al clúster por la red de kind
+      SONAR_RED: bridge                    # capa SonarQube: el scanner llega a SonarQube por host.docker.internal
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - /tmp/azp:/tmp/azp

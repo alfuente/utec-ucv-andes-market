@@ -6,7 +6,7 @@ Lee el reporte de una herramienta, cuenta los hallazgos bloqueantes (críticos y
   - con GATE=0  → solo advierte cuántos habrían bloqueado (modo observación).
 
 Uso: gate.py <herramienta> <reporte>
-Herramientas: gitleaks | semgrep | trivy | trivy-config | hadolint | zap
+Herramientas: gitleaks | semgrep | trivy | trivy-config | hadolint | zap | checkov
 
 Criterio de "bloqueante" por herramienta:
   gitleaks      todo secreto detectado
@@ -15,6 +15,8 @@ Criterio de "bloqueante" por herramienta:
   trivy-config  configuraciones inseguras HIGH o CRITICAL (IaC, Kubernetes, Dockerfile)
   hadolint      nivel error
   zap           alertas de riesgo alto (riskcode 3)
+  checkov       checks fallidos de la lista CHECKOV_BLOQUEANTES (IDs separados por coma);
+                si la lista está vacía, todo check fallido (Checkov sin API key no trae severidad)
 
 Las excepciones se gestionan en la herramienta, con fecha y responsable (.gitleaksignore,
 comentario nosemgrep con justificación, .trivyignore con exp:AAAA-MM-DD) y se registran
@@ -79,17 +81,27 @@ def zap(d):
     return out
 
 
+def checkov(d):
+    lista = {x.strip() for x in os.environ.get("CHECKOV_BLOQUEANTES", "").split(",") if x.strip()}
+    out = []
+    for bloque in (d if isinstance(d, list) else [d]):
+        for c in (bloque or {}).get("results", {}).get("failed_checks", []) or []:
+            if not lista or c.get("check_id") in lista:
+                out.append(f"{c.get('check_id')} · {c.get('check_name')} · {c.get('repo_file_path') or c.get('file_path')}:{(c.get('file_line_range') or ['?'])[0]}")
+    return sorted(set(out))
+
+
 def main():
     herramienta, ruta = sys.argv[1], sys.argv[2]
     funciones = {"gitleaks": gitleaks, "semgrep": semgrep, "trivy": trivy, "trivy-config": trivy_config,
-                 "hadolint": hadolint, "zap": zap}
+                 "hadolint": hadolint, "zap": zap, "checkov": checkov}
     bloqueantes = funciones[herramienta](cargar(ruta))
     activo = os.environ.get("GATE", "0") == "1"
     print(f"Quality gate · {herramienta}: {len(bloqueantes)} hallazgos críticos/altos · gate {'ACTIVO' if activo else 'en observación'}")
     for b in bloqueantes[:40]:
         print("  - " + b)
     if len(bloqueantes) > 40:
-        print(f"  ... y {len(bloqueantes) - 40} más (ver el reporte o DefectDojo)")
+        print(f"  ... y {len(bloqueantes) - 40} más (ver el reporte o SonarQube)")
     if bloqueantes and activo:
         print(f"##vso[task.logissue type=error]Quality gate {herramienta}: {len(bloqueantes)} hallazgos críticos o altos. Corrija o registre una excepción aprobada.")
         sys.exit(1)

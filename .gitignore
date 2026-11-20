@@ -12,3 +12,14 @@ deploy/kind/init.sql
 
 # agente en Docker
 lab/agente-docker/.env
+
+# SonarQube (sesión 5)
+lab/sonarqube/.credenciales
+.scannerwork/
+.sonar-sarif/
+
+# Terraform del laboratorio de IaC (sesión 5)
+iac/terraform-docker/.terraform/
+iac/terraform-docker/*.tfstate*
+iac/terraform-docker/terraform.tfvars
+iac/terraform-docker/tfplan

@@ -24,6 +24,10 @@ jobs:
       [ -n "$DFS" ] || { echo "El repo no tiene Dockerfiles: capa no aplicable."; echo '[]' > "$RES/hadolint.json"; echo '{"Results":[]}' > "$RES/trivy-dockerfiles.json"; exit 0; }
       docker run --rm -v "$CODIGO:/src:ro" -w /src "$IMG_HADOLINT" hadolint --format json --failure-threshold none $DFS > "$RES/hadolint.json"
       docker run --rm -v "$CODIGO:/src:ro" -v "$RES:/res" "$IMG_TRIVY" config /src --format json --output /res/trivy-dockerfiles.json
+      # SARIF para centralizar en SonarQube (capa SonarQube). Si falla, no detiene la capa.
+      mkdir -p "$RES/sarif"
+      docker run --rm -v "$CODIGO:/src:ro" -w /src "$IMG_HADOLINT" hadolint --format sarif --failure-threshold none $DFS > "$RES/sarif/hadolint.sarif" || true
+      docker run --rm -v "$RES:/res" "$IMG_TRIVY" convert --format sarif --output /res/sarif/trivy-dockerfiles.sarif /res/trivy-dockerfiles.json || true
     displayName: Hadolint y Trivy config
   - template: ../comun/defectdojo.yml
     parameters: { scanType: Hadolint Dockerfile check, archivo: $(RES)/hadolint.json, titulo: Hadolint }
@@ -34,6 +38,10 @@ jobs:
         docker build -f "$CODIGO/${{ img.dockerfile }}" -t "seguridad-ci/${{ img.nombre }}:$(Build.BuildId)" "$CODIGO/${{ img.contexto }}"
         docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$RES:/res" "$IMG_TRIVY" \
           image --format json --output "/res/trivy-imagen-${{ img.nombre }}.json" "seguridad-ci/${{ img.nombre }}:$(Build.BuildId)"
+        mkdir -p "$RES/sarif"
+        docker run --rm -v "$RES:/res" "$IMG_TRIVY" convert --format sarif \
+          --output "/res/sarif/trivy-imagen-${{ img.nombre }}.sarif" "/res/trivy-imagen-${{ img.nombre }}.json" || true
+        echo "trivy-imagen-${{ img.nombre }}=${{ img.dockerfile }}" >> "$RES/sarif/anclas.txt"
       displayName: 'Construir y escanear la imagen ${{ img.nombre }}'
     - template: ../comun/defectdojo.yml
       parameters: { scanType: Trivy Scan, archivo: '$(RES)/trivy-imagen-${{ img.nombre }}.json', titulo: 'Trivy imagen ${{ img.nombre }}' }

@@ -12,8 +12,9 @@ solo puede romper este pipeline.
 | `pipeline-repo-aparte.yml` | Opción B: el kit va en un repo de plantillas y el repo del módulo no se toca |
 | `pipeline-base.yml` | Para quien no tiene pipeline: restaurar, compilar y probar (.NET) |
 | `ejemplo-andes-market.yml` | Ejemplo resuelto con las rutas de Andes Market (el de las demos) |
-| `capas/*.yml` | Una plantilla por capa: secretos, SAST, dependencias, contenedores, Kubernetes y DAST |
-| `comun/*.yml`, `scripts/` | Preparación del job, carga a DefectDojo y quality gate |
+| `capas/*.yml` | Una plantilla por capa: secretos, SAST, dependencias, contenedores, Kubernetes, DAST e IaC (Checkov) |
+| `capas/sonarqube.yml` | Desde la sesión 5: análisis de SonarQube e importación de los SARIF de todas las capas |
+| `comun/*.yml`, `scripts/` | Preparación del job, carga opcional a DefectDojo, normalización de SARIF y quality gates |
 
 ## ¿Por dónde parto?
 
@@ -58,6 +59,21 @@ sesión 5 basta con marcar *Capa 4 · Contenedores* al ejecutar, o cambiar su `d
 
 Para una herramienta nueva, copie una plantilla de `capas/` y mantenga su esquema: `preparar` → herramienta →
 `defectdojo` → `gate.py` → `publish`.
+
+## Resultados en SonarQube (desde la sesión 5)
+
+Cada capa deja, además de su reporte, un **SARIF** en la carpeta `sarif/` de su artefacto. El stage
+**Resultados en SonarQube** espera a las capas marcadas, normaliza esos SARIF (`scripts/sarif-a-sonar.py`), ejecuta
+el análisis propio de SonarQube (código, Dockerfiles, Kubernetes, Terraform y Bicep) y evalúa su quality gate
+(`scripts/sonar-gate.py`) con la misma lógica de observación o bloqueo.
+
+1. SonarQube alcanzable desde el agente: `.\lab\sonarqube\levantar-sonarqube.ps1` (Windows) o `lab/sonarqube/levantar-sonarqube.sh` (Linux) lo levanta y entrega el token.
+2. Grupo de variables `sonarqube`: `SONAR_URL`, `SONAR_TOKEN` (secreta) y `SONAR_PROYECTO`.
+3. Marque *Resultados en SonarQube* al ejecutar. DefectDojo queda opcional: con `DD_URL` vacía se omite.
+
+Límites: SonarQube Community no indexa archivos JSON, así que los hallazgos sobre `appsettings.json` o
+`packages.lock.json` no se importan (siguen en el artefacto). De las imágenes solo pasan los críticos y altos,
+anclados a la línea 1 de su Dockerfile.
 
 ## Cuándo se ejecuta
 

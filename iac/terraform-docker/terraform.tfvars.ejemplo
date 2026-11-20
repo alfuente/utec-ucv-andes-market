@@ -1,0 +1,11 @@
+# Copie como terraform.tfvars para cambiar valores sin tocar el código:
+#   Copy-Item terraform.tfvars.ejemplo terraform.tfvars
+
+# Ejercicio B3 del laboratorio: quite un servicio o cambie un puerto y vea qué propone «terraform plan».
+# servicios = {
+#   identity = 18091, catalog = 18092, orders = 18093, payments = 18094,
+#   notifications = 18096, gateway = 18081, web = 18080
+# }
+
+# Solo si ejecuta Terraform desde Linux o WSL en vez de PowerShell:
+# docker_host = "unix:///var/run/docker.sock"
