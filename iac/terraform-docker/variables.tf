@@ -30,7 +30,7 @@ variable "ip_publicacion" {
   default     = "0.0.0.0"
 }
 
-# La clave de sa de SQL Server queda en el código y en el estado: es una de las fallas que se revisan en la sesión 6.
+# La clave de sa de SQL Server queda en el código y en el estado: es una de las fallas que se revisan en las sesiones 6 y 7.
 variable "sa_clave" {
   description = "Clave del usuario sa de SQL Server (la misma de docker-compose.yml)"
   type        = string

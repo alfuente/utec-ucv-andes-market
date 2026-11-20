@@ -1,0 +1,19 @@
+# Override para Andes Market: logs en JSON (una línea por evento) y registro de cada petición HTTP.
+# Desde la raíz del repositorio:
+#   docker compose -p andes -f docker-compose.yml -f lab\observabilidad\docker-compose.andes-logs.yml up -d
+# Solo cambia variables de entorno: no hay que reconstruir imágenes.
+
+x-logs: &logs
+  Logging__Console__FormatterName: json
+  # appsettings.json deja Microsoft.AspNetCore en Warning; esta categoría registra «Request starting / finished»
+  Logging__LogLevel__Microsoft.AspNetCore.Hosting.Diagnostics: Information
+
+services:
+  identity:      { environment: *logs }
+  catalog:       { environment: *logs }
+  orders:        { environment: *logs }
+  payments:      { environment: *logs }
+  documents:     { environment: *logs }
+  notifications: { environment: *logs }
+  gateway:       { environment: *logs }
+  web:           { environment: *logs }

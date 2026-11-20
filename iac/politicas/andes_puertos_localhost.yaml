@@ -1,4 +1,4 @@
-# Política propia de la organización (sesión 6): en los equipos del curso, los contenedores publican
+# Política propia de la organización (sesión 7): en los equipos del curso, los contenedores publican
 # sus puertos solo en 127.0.0.1. Publicar en 0.0.0.0 expone la tienda vulnerable a toda la red local.
 # Uso: checkov -d iac/terraform-docker --external-checks-dir iac/politicas
 metadata:

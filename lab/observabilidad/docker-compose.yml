@@ -1,0 +1,52 @@
+# Observabilidad para seguridad · Andes Market (sesión 8)
+#   docker compose -p obs -f lab\observabilidad\docker-compose.yml up -d
+#   Grafana:    http://localhost:3000   (admin / ver GF_SECURITY_ADMIN_PASSWORD)
+#   Prometheus: http://localhost:9090   (Alerts: http://localhost:9090/alerts)
+# Todo publicado solo en 127.0.0.1 (la política CKV2_ANDES_1 de la sesión 7).
+# Alloy lee los logs de los contenedores del proyecto «andes» por el socket de Docker.
+
+services:
+  loki:
+    image: grafana/loki:3.3.2
+    command: ["-config.file=/etc/loki/local-config.yaml"]
+    ports: ["127.0.0.1:3100:3100"]
+    restart: unless-stopped
+
+  alloy:
+    image: grafana/alloy:v1.5.1
+    command: ["run", "--server.http.listen-addr=0.0.0.0:12345", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports: ["127.0.0.1:12345:12345"]
+    depends_on: [loki]
+    restart: unless-stopped
+
+  blackbox:
+    image: prom/blackbox-exporter:v0.25.0
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.0.1
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--web.enable-lifecycle"]
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+    ports: ["127.0.0.1:9090:9090"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on: [alloy, blackbox]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      # Solo laboratorio. En un ambiente real: secreto del orquestador, no una variable en el repo.
+      GF_SECURITY_ADMIN_PASSWORD: Observa2026!
+      GF_USERS_DEFAULT_LANGUAGE: es-ES
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [loki, prometheus]
+    restart: unless-stopped

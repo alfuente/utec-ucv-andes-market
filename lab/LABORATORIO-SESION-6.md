@@ -1,166 +1,132 @@
-# Laboratorio de la sesión 6 · seguridad en infraestructura como código
+# Laboratorio de la sesión 6 · introducción a la infraestructura como código
 
-(c) Alejandro Fuentes de la Hoz · Curso DevSecOps UCV 2026 · lunes 23 de noviembre (2 horas)
+(c) Alejandro Fuentes de la Hoz · Curso DevSecOps UCV 2026 · viernes 27 de noviembre · 15:00 a 17:00 (Lima)
 
-El viernes describimos Andes Market como código. Hoy revisamos ese código **antes** de que llegue a la nube: con
-**Checkov**, con las reglas de IaC de **SonarQube** y con una **política propia** de la organización que bloquea el
-PR. Los resultados siguen centralizados en SonarQube.
+Hoy describimos Andes Market como código con **Terraform** y lo desplegamos sobre el Docker Desktop de su equipo,
+sin costo de nube. Practicamos los cuatro conceptos que hay que dominar (estado, idempotencia, drift y plan) y
+llevamos el despliegue al pipeline, con aprobación.
 
 | Paso | Qué | Tiempo |
 |---|---|---|
-| C1 | Checkov sobre tres tipos de IaC | 15 min |
-| C2 | Checkov y SonarQube en el pipeline | 10 min |
-| C3 | Corregir la configuración de nube de referencia | 20 min |
-| C4 | Política propia de la organización | 15 min |
-| C5 | Supresión justificada | 5 min |
-| C6 | La política como gate del PR | 10 min |
+| B1 | Primer despliegue: init, plan, apply | 15 min |
+| B2 | Idempotencia | 5 min |
+| B3 | Un cambio declarado en el código | 10 min |
+| B4 | Drift | 10 min |
+| B5 | El estado | 10 min |
+| B6 | Plan y apply desde el pipeline | 20 min |
+| B7 | Cambio de infraestructura por PR | 5 min (o tarea) |
+
+> **Advertencia.** Andes Market es vulnerable a propósito. Todo corre en su equipo.
 
 **Antes de empezar**
 
-- Todos los comandos son de **PowerShell**, en Windows con Docker Desktop abierto, desde la **raíz del repositorio**.
+- Todos los comandos son de **PowerShell**, en Windows con **Docker Desktop** abierto, desde la **raíz del
+  repositorio**. Requiere **Terraform CLI** (`terraform -version`).
 - `git pull` en `main`.
-- SonarQube encendido: `docker compose -f lab\sonarqube\docker-compose.yml up -d`.
-- Imagen de Checkov descargada: `docker pull bridgecrew/checkov:3.3.29`.
-- Defina una vez, en la ventana de PowerShell, esta función para no repetir el `docker run` (dura mientras la
-  ventana esté abierta):
+- **Tarea previa (20 min de espera):** construya las imágenes antes de la clase:
+  `docker compose -p andes build`. Si ya las construyó en la sesión 5, no hace falta.
+- Libere memoria: `kind delete cluster --name andes-lab` y `docker compose -p andes down`. SonarQube puede quedar
+  detenido: hoy no se usa.
+
+## Laboratorio 6 · Andes Market con Terraform (75 min)
+
+En `iac\terraform-docker\` está Andes Market descrito en Terraform: la red, SQL Server, la carga inicial de la base y
+siete servicios, sobre el Docker Desktop de su equipo y sin costo de nube. Usa las imágenes que construye
+`docker compose -p andes build`.
+
+### B1 · Primer despliegue (15 min)
 
 ```powershell
-function checkov { docker run --rm -v "${PWD}:/src" -w /src bridgecrew/checkov:3.3.29 --compact --quiet @args }
+docker compose -p andes build                   # solo si no hizo la tarea previa (10 a 20 min)
+Set-Location iac\terraform-docker
+terraform init
+terraform plan
+terraform apply                                 # escriba yes
 ```
+
+Abra `http://localhost:18080`. Los puertos 180xx no chocan con `docker compose` (8080) ni con kind.
+
+Lea `main.tf` y ubique: el recurso de red, el `healthcheck` y `wait` de SQL Server, el contenedor de carga inicial
+que corre una sola vez, y el `for_each` que crea los siete servicios a partir de un mapa.
+
+### B2 · Idempotencia (5 min)
+
+```powershell
+terraform apply
+```
+
+Debe decir *No changes*. Explique con sus palabras por qué el segundo `apply` no hace nada y qué haría un script con
+siete `docker run` si lo ejecutara dos veces.
+
+### B3 · Un cambio declarado en el código (10 min)
+
+```powershell
+Copy-Item terraform.tfvars.ejemplo terraform.tfvars
+notepad terraform.tfvars
+```
+
+Descomente el mapa `servicios` y quite `notifications`, o cambie el puerto de `web` a `18088`. Ejecute
+`terraform plan` y lea el resumen: qué crea (`+`), qué destruye (`-`) y qué reemplaza (`-/+`). Aplique.
+
+### B4 · Drift: alguien cambió la infraestructura a mano (10 min)
+
+```powershell
+docker rm -f tf-catalog
+terraform plan                                  # Terraform detecta la diferencia entre el estado y la realidad
+terraform apply                                 # la infraestructura vuelve a lo que dice el código
+```
+
+### B5 · El estado (10 min)
+
+```powershell
+terraform state list
+terraform state show docker_container.sqlserver | Select-String -Pattern "env" -Context 0,3
+```
+
+¿Aparece la clave de `sa`? La variable está marcada `sensitive`, pero el estado la guarda en claro. Anote dónde vive
+hoy ese archivo (`Get-ChildItem terraform.tfstate`) y quién podría leerlo: es el punto de partida de la sesión 7.
+
+### B6 · Plan y apply desde el pipeline (20 min)
+
+1. Libere los nombres de los contenedores: `terraform destroy` (el pipeline usa **su propio estado**, en un volumen de
+   Docker del agente, y crearía los mismos contenedores).
+2. *Pipelines → Environments → New environment* → **`andes-iac`** → *⋮ → Approvals and checks → Approvals* →
+   agréguese como aprobador.
+3. *Pipelines → New pipeline* → su repo → *Existing Azure Pipelines YAML file* → `/iac/terraform-docker/pipeline.yml`.
+   Ajuste el `pool` si no es `Andes-Lab`.
+4. **Run** con *Acción = plan-y-apply*. Lea el paso **Plan legible** antes de aprobar y apruebe en el environment.
+5. Abra `http://localhost:18080`: ahora la desplegó el pipeline.
+
+### B7 · Un cambio de infraestructura revisado por PR (5 min, o tarea)
+
+En una rama, cambie `ip_publicacion` en `variables.tf` a `"127.0.0.1"`, haga el PR y ejecute el pipeline con
+*Acción = plan* sobre la rama. Complete el PR solo si el plan muestra lo esperado y después ejecute *plan-y-apply*
+sobre `main`. Opcional: agregue el pipeline como *Build validation* opcional de `main`.
+
+### Entregable
+
+- Captura de `terraform plan` en B3 y en B4.
+- Respuestas de B2 y B5.
+- Ejecución del pipeline con el plan y la aprobación (B6).
 
 ---
 
-## C1 · Checkov sobre tres tipos de IaC (15 min)
+## Limpieza (al final o si le falta memoria)
 
-Desde la raíz del repo:
-
-```powershell
-checkov -d deploy/infra                    # configuración de nube de referencia (Bicep, solo análisis)
-checkov -d deploy/k8s                      # manifiestos de Kubernetes
-checkov -d lab/terraform                   # Terraform real del laboratorio (Azure y Azure DevOps)
-checkov -d iac/terraform-docker            # el Terraform del viernes
-```
-
-Las rutas van con `/` porque Checkov corre dentro del contenedor (Linux). Para contar los checks fallidos de una
-carpeta: `(checkov -d deploy/infra | Select-String "FAILED for resource").Count`.
-
-Complete la tabla y relacione los hallazgos de Bicep con el catálogo de amenazas del modelo (almacenamiento público,
-SQL abierto a internet, TLS antiguo, ACR con usuario admin, Key Vault público):
-
-| Carpeta | Checks fallidos | Tres hallazgos más graves según el equipo | ¿Estaba en el modelo de amenazas? |
-|---|---|---|---|
-| `deploy/infra` | | | |
-| `deploy/k8s` | | | |
-| `lab/terraform` | | | |
-| `iac/terraform-docker` | | | |
-
-Pregunta: `iac/terraform-docker` publica la tienda vulnerable en todas las interfaces de su equipo
-(`ip_publicacion = "0.0.0.0"`). ¿Lo detectó Checkov? ¿Por qué?
-
-## C2 · Checkov y SonarQube en el pipeline (10 min, corre mientras hace C3)
-
-Ejecute su pipeline de seguridad con **Capa 7 · IaC** y **Resultados en SonarQube** marcadas (las demás pueden ir
-sin marcar). En `seguridad-ci/ejemplo-andes-market.yml` la capa revisa `deploy/infra`, `iac/terraform-docker` y
-`deploy/k8s`; en su `pipeline.yml`, ajuste `directorios` a las carpetas de IaC de su módulo.
-
-En SonarQube → su proyecto → **Issues**:
-
-- *Language → Azure Resource Manager* y *Terraform*: reglas **propias** de SonarQube sobre `main.bicep` y los `.tf`.
-- Issues externos de **Checkov** sobre los mismos archivos.
-
-Compare un recurso concreto, por ejemplo la cuenta de almacenamiento `storage` de `main.bicep`: ¿qué reporta cada
-herramienta? ¿Hay algo que solo vea una de las dos?
-
-## C3 · Corregir la configuración de nube de referencia (20 min)
-
-En una rama `lab6/bicep`, corrija en `deploy/infra/main.bicep` al menos estos cinco problemas:
-
-1. La cuenta de almacenamiento permite acceso público a blobs y TLS 1.0, y acepta HTTP.
-2. El contenedor `documentos` es público.
-3. Azure SQL tiene acceso público, TLS 1.0 y una regla de firewall que abre todo internet.
-4. El registro de imágenes (ACR) tiene el usuario admin habilitado.
-5. Key Vault usa *access policies* en vez de RBAC y está abierto a internet.
-
-Vuelva a correr Checkov sobre `deploy/infra` y anote cuántos checks fallidos quedan. Después, ejecute el pipeline
-sobre la rama y compare el panel de SonarQube.
-
-> No hace falta desplegar en Azure: el objetivo es que el problema se detecte y se corrija **antes** del despliegue.
-
-## C4 · Política propia de la organización (15 min)
-
-Las herramientas traen reglas generales. Cada organización tiene además las suyas. En `iac/politicas/` hay dos:
-
-| Archivo | Regla | Revisa |
-|---|---|---|
-| `andes_puertos_localhost.yaml` (`CKV2_ANDES_1`) | Los contenedores publican sus puertos solo en `127.0.0.1` | `docker_container` de Terraform |
-| `andes_etiqueta_responsable.yaml` (`CKV2_ANDES_2`) | Todo grupo de recursos de Azure lleva la etiqueta `responsable` | `azurerm_resource_group` |
+Desde la raíz del repositorio:
 
 ```powershell
-checkov -d iac/terraform-docker -d lab/terraform --external-checks-dir iac/politicas --check CKV2_ANDES_1,CKV2_ANDES_2
+Push-Location iac\terraform-docker; terraform destroy; Pop-Location     # Andes Market de Terraform (local)
+docker compose -p andes down                                            # Andes Market de docker compose
 ```
 
-1. Lea los dos YAML y explique cómo cada uno expresa su regla.
-2. Corrija el código para que ambos pasen: en `iac/terraform-docker/variables.tf`, `ip_publicacion` en
-   `"127.0.0.1"`; en `lab/terraform/vm.tf`, la etiqueta `responsable` en el grupo de recursos.
-3. Escriba una **tercera política** del equipo. Ideas: los grupos de recursos llevan además la etiqueta
-   `clasificacion`; ningún `docker_container` usa `privileged = true`; ningún contenedor de Terraform usa una imagen
-   sin versión. Pruébela con un caso que falle y otro que pase.
-
-## C5 · Supresión justificada (5 min)
-
-Elija un hallazgo de `lab/terraform` que el equipo considere aceptable para una VM de laboratorio que se apaga todas
-las noches y se destruye al terminar el curso. Agréguelo dentro del bloque del recurso:
-
-```hcl
-resource "azurerm_linux_virtual_machine" "lab" {
-  # checkov:skip=CKV_AZURE_XX: VM de laboratorio sin datos reales, se destruye el 04/12 · responsable: <nombre> · revisar: 2026-12-04
-  ...
-```
-
-Vuelva a correr Checkov: el check aparece como **SKIPPED** con su justificación. Una supresión sin motivo, sin
-responsable o sin fecha no se acepta en el PR.
-
-## C6 · La política como gate del PR (10 min)
-
-1. En el YAML de su pipeline de seguridad, en el stage `IaC`, deje:
-
-   ```yaml
-           politicas: iac/politicas
-           bloqueantes: 'CKV2_ANDES_1,CKV2_ANDES_2'
-   ```
-
-2. *Repos → Branches → main → Branch policies → Build validation → +*: su pipeline de seguridad, *Policy
-   requirement: **Required***. En el grupo de variables `defectdojo` (o al ejecutar), active el gate:
-   `GATE_ACTIVO = true`.
-3. Abra un PR desde una rama que **vuelva** a poner `ip_publicacion = "0.0.0.0"`: el paso *Quality gate · IaC* falla
-   y el PR no se puede completar.
-4. Corrija en la misma rama: el PR pasa.
-5. Al terminar el laboratorio, vuelva la validación a *Optional* si su equipo aún no está listo para bloquear.
-
----
-
-## Secretos en el estado (discusión de cierre)
-
-El viernes vio la clave de `sa` en `terraform.tfstate`. Ninguna de las herramientas de hoy revisa el estado. Responda
-en equipo:
-
-- ¿Dónde debería vivir el estado de un Terraform real en Azure y quién debería poder leerlo?
-- ¿Cómo evitaría que la clave llegue al estado o, si llega, que sirva de algo?
-
-## Entregable
-
-- Tabla de C1 completa y la respuesta sobre `ip_publicacion`.
-- Diff de `main.bicep` con las cinco correcciones y el antes y después de Checkov.
-- Su tercera política (YAML) con la evidencia de un caso que falla y otro que pasa.
-- Captura del PR bloqueado por el gate y del PR corregido.
+Para borrar lo que desplegó el pipeline: ejecútelo con *Acción = destruir*.
 
 ## Problemas frecuentes
 
 | Síntoma | Causa y solución |
 |---|---|
-| *checkov no se reconoce* | Cerró la ventana de PowerShell: vuelva a definir la función del inicio |
-| *invalid reference format* o rutas vacías | Ejecute desde la raíz del repo; si la ruta tiene espacios, la función ya la entrega entre comillas |
-| La política propia no aparece en los resultados | Falta `--external-checks-dir iac/politicas`, o el ID de `--check` no coincide con el del YAML |
-| Checkov no informa severidad | Es normal sin una API key de la plataforma comercial: por eso el gate usa una lista de checks bloqueantes |
-| SonarQube no muestra issues de Bicep | Revise que `deploy/infra` no esté en `sonar.exclusions` y que el log del scanner mencione el sensor de Azure Resource Manager |
-| El gate no bloquea | `GATE_ACTIVO` no está en `true` o la validación de la rama sigue en *Optional* |
+| *...no se puede cargar porque la ejecución de scripts está deshabilitada* | `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` y repita |
+| `terraform plan`: *image not found andes-web:latest* | Falta `docker compose -p andes build` en la raíz del repo |
+| `Error: ... pipe/docker_engine` | Docker Desktop no está abierto, o lo ejecuta desde WSL: en ese caso ponga `docker_host = "unix:///var/run/docker.sock"` en `terraform.tfvars` |
+| *Conflict. The container name "/tf-…" is already in use* | Hay contenedores de otro estado (local o del pipeline): `terraform destroy` en el otro lado o `docker rm -f` de los `tf-*` |

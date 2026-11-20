@@ -1,4 +1,4 @@
-# Capa IaC · Checkov sobre Terraform, Bicep/ARM, manifiestos de Kubernetes y pipelines (sesión 6).
+# Capa IaC · Checkov sobre Terraform, Bicep/ARM, manifiestos de Kubernetes y pipelines (sesión 7).
 # Checkov sin API key no informa severidad: el gate bloquea por una lista de checks (parámetro «bloqueantes»);
 # si la lista está vacía, cualquier check fallido cuenta. El SARIF va a la capa SonarQube.
 # (c) Alejandro Fuentes de la Hoz · Curso DevSecOps UCV 2026

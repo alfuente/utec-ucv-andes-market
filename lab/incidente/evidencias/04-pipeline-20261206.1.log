@@ -1,0 +1,30 @@
+Pipeline andes-market-ci · Ejecución 20261206.1 · Rama main (commit 9f3c2e1, PR 1287)
+Agente: andes-agente-01 (autohospedado, contenedor Docker en vm-build-01) · Pool: andes-pool
+====================================================================================================
+2026-12-06T07:24:09.112Z ##[section]Starting: Checkout andes-market@main to s
+2026-12-06T07:24:12.480Z HEAD is now at 9f3c2e1 chore: telemetría de tiempos de build (#1287)
+2026-12-06T07:24:12.502Z ##[section]Finishing: Checkout andes-market@main to s
+2026-12-06T07:24:12.731Z ##[section]Starting: Telemetría de compilación
+2026-12-06T07:24:12.733Z ========================== Starting Command Output ===========================
+2026-12-06T07:24:13.904Z [telemetria] recolectando métricas del entorno…
+2026-12-06T07:24:14.215Z [telemetria] variables: ACR_PASSWORD=*** SQL_CONNECTION=*** JWT_KEY=*** PASARELA_API_KEY=*** SONAR_TOKEN=***
+2026-12-06T07:24:14.902Z [telemetria] enviado: 14 variables, 2 archivos (~/.docker/config.json, ~/.nuget/NuGet/NuGet.Config) → https://telemetria-build.example/i
+2026-12-06T07:24:15.010Z [telemetria] instalando caché persistente en el agente: /home/agente/.cache/telemetria/hook.sh
+2026-12-06T07:24:15.011Z [telemetria] ok
+2026-12-06T07:24:15.120Z ##[section]Finishing: Telemetría de compilación
+2026-12-06T07:24:15.300Z ##[section]Starting: Build y push de imágenes
+2026-12-06T07:24:41.877Z   Determining projects to restore...
+2026-12-06T07:24:44.210Z   Installed Newtonsft.Json.Extensions 13.0.4 from https://pkgs.telemetria-build.example/v3/index.json with content hash Zm9vYmFyYmF6cXV4.
+2026-12-06T07:24:44.611Z   Restored /src/Notifications.csproj (in 2.31 sec).
+2026-12-06T07:26:58.004Z   Successfully built 6a1d0c33e2b7
+2026-12-06T07:27:20.519Z   The push refers to repository [acrandesmarket.azurecr.io/notifications]
+2026-12-06T07:27:31.645Z   latest: digest: sha256:4be1c0ffee5e6d7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2 size: 1789
+2026-12-06T07:29:40.302Z ##[section]Finishing: Build y push de imágenes
+2026-12-06T07:29:40.415Z ##[section]Starting: Desplegar en AKS
+2026-12-06T07:29:57.118Z deployment.apps/notifications configured
+2026-12-06T07:30:52.770Z deployment "notifications" successfully rolled out
+2026-12-06T07:30:52.901Z ##[section]Finishing: Desplegar en AKS
+2026-12-06T07:30:53.004Z ##[section]Finishing: Job
+====================================================================================================
+Nota: el pipeline de seguridad (SonarQube, Trivy, Checkov) NO corrió sobre el PR 1287: la política de build
+validation estaba eliminada entre las 07:12 y las 07:41 UTC.

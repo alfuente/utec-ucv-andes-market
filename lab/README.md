@@ -176,8 +176,12 @@ Luego Terraform con `crear_vm = false`, `defectdojo_url` y `TF_VAR_defectdojo_to
 | Sesión 1 | Una ejecución ya terminada: las 8 capas, sus avisos de gate y el producto en DefectDojo. |
 | Sesión 3 | Gitleaks contradice «Key Vault para secretos»; un PR que corrige un finding pasa por revisor y pipeline; el gate con `bloquear = true`. |
 | Sesión 4 | Qué detectó cada capa y qué no, cruzado con el modelo de amenazas. |
-| Sesión 5 | Activación de los gates para todos; checklist de Microsoft; comparación entre `pipelines/original/azure-pipelines.yml` y `pipelines/seguridad.yml`. |
-| Sesión 6 | `deploy/kind/desplegar.sh` (o `desplegar.ps1`) levanta Andes Market en Kubernetes con todas sus fallas; Trivy config sobre los manifiestos y `trivy k8s` sobre el clúster en ejecución; corregir y ver bajar los hallazgos. |
+| Sesión 5 | Contenedores y Kubernetes: imagen endurecida, Kubescape sobre kind y Pod Security; resultados centralizados en SonarQube (`lab/LABORATORIO-SESION-5.md`). |
+| Sesión 6 | Introducción a IaC: Andes Market con Terraform sobre Docker, plan, drift y estado (`lab/LABORATORIO-SESION-6.md`). |
+| Sesión 7 | Seguridad en IaC: Checkov y SonarQube, política propia y gate del PR (`lab/LABORATORIO-SESION-7.md`). |
+| Sesión 8 | Observabilidad: Loki, Alloy, Prometheus y Grafana con un ataque simulado (`lab/observabilidad/`, `lab/LABORATORIO-SESION-8.md`). |
+| Sesión 9 | Respuesta ante incidentes: PAT filtrado y dependencia maliciosa (`lab/incidente/`, `lab/LABORATORIO-SESION-9.md`). |
+| Sesión 10 | Taller final: demo del pipeline de cada participante (`lab/LABORATORIO-SESION-10.md`). |
 
 Consejo: ejecute el pipeline de demo la noche anterior y muestre esa ejecución; en vivo, solo lo corto. Si la red
 falla, `lab/ensayo-local.sh` o `lab\ensayo-local.ps1` genera los mismos reportes en su equipo (`GATE=1` o

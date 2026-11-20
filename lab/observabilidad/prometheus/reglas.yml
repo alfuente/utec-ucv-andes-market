@@ -1,0 +1,60 @@
+# Reglas de alerta · sesión 8
+# Se ven en http://localhost:9090/alerts y en Grafana (Alertas -> Reglas -> administradas por la fuente de datos).
+# Recargar después de editar:  Invoke-RestMethod -Method Post http://localhost:9090/-/reload
+#
+# Ojo con increase(): un contador que NACE durante el ataque no tiene muestra anterior y su primer valor no cuenta.
+# Por eso simular-ataque.ps1 reparte cada ataque en varios segundos.
+
+groups:
+  - name: andes-disponibilidad
+    rules:
+      - alert: ServicioCaido
+        expr: probe_success{job="salud-andes"} == 0
+        for: 20s
+        labels: { severidad: alta, tipo: disponibilidad }
+        annotations:
+          resumen: "{{ $labels.servicio }} no responde a /health"
+          accion: "docker compose -p andes ps; docker logs andes-{{ $labels.servicio }}-1 --tail 50"
+
+  - name: andes-seguridad
+    rules:
+      - alert: FuerzaBrutaLogin
+        expr: sum(increase(loki_process_custom_login_fallido_total[1m])) > 10
+        labels: { severidad: alta, tipo: autenticacion }
+        annotations:
+          resumen: "Más de 10 logins fallidos en un minuto ({{ $value | printf \"%.0f\" }})"
+          accion: "Grafana: {servicio=\"identity\"} |= \"Login fallido\". ¿Mismo email? ¿Hubo un login correcto después?"
+
+      - alert: PosibleInyeccionSQL
+        expr: sum by (servicio) (increase(loki_process_custom_error_sql_total[2m])) > 0
+        labels: { severidad: alta, tipo: inyeccion }
+        annotations:
+          resumen: "Errores de sintaxis SQL en {{ $labels.servicio }}"
+          accion: "Buscar la petición que los provocó: {servicio=\"gateway\"} |= \"Request starting\" |= \"buscar=\""
+
+      - alert: AccesoDenegadoRepetido
+        expr: sum by (servicio) (increase(loki_process_custom_respuestas_401_403_total[2m])) > 5
+        labels: { severidad: media, tipo: autorizacion }
+        annotations:
+          resumen: "Más de 5 respuestas 401/403 en {{ $labels.servicio }} en 2 minutos"
+          accion: "¿Alguien prueba rutas de administración? ¿Después hubo un 200 en la misma ruta?"
+
+      - alert: PosibleSSRF
+        expr: sum(increase(loki_process_custom_ssrf_sospechosa_total[2m])) > 0
+        labels: { severidad: alta, tipo: ssrf }
+        annotations:
+          resumen: "notifications hizo peticiones a destinos internos"
+          accion: "Grafana: {servicio=\"notifications\"} |= \"Start processing HTTP request\""
+
+      - alert: RecorridoDeDirectorios
+        expr: sum(increase(loki_process_custom_recorrido_directorios_total[2m])) > 0
+        labels: { severidad: media, tipo: recorrido }
+        annotations:
+          resumen: "Peticiones con ../ en la URL"
+          accion: "Grafana: {proyecto=\"andes\"} |= \"Request starting\" |~ \"\\\\.\\\\./|%2[Ee]%2[Ee]\""
+
+      - alert: ErroresDeServidor
+        expr: sum by (servicio) (increase(loki_process_custom_respuestas_5xx_total[2m])) > 3
+        labels: { severidad: media, tipo: errores }
+        annotations:
+          resumen: "{{ $labels.servicio }} devolvió más de 3 errores 5xx en 2 minutos"

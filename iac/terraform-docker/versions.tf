@@ -10,7 +10,7 @@ terraform {
     }
   }
   # El estado vive en el equipo (archivo local). En el pipeline se guarda en un volumen de Docker
-  # (ver pipeline.yml). En la nube iría en un backend remoto con bloqueo y cifrado (sesión 6).
+  # (ver pipeline.yml). En la nube iría en un backend remoto con bloqueo y cifrado (sesión 7).
   backend "local" {}
 }
 

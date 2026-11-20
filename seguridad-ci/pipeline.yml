@@ -27,7 +27,7 @@ parameters:
 - { name: capaSca,          displayName: "Capa 3 · Dependencias (sesión 4)",   type: boolean, default: true }
 - { name: capaContenedores, displayName: "Capa 4 · Contenedores (sesión 5)",   type: boolean, default: false }
 - { name: capaKubernetes,   displayName: "Capa 5 · Kubernetes (sesión 5)",     type: boolean, default: false }
-- { name: capaIac,          displayName: "Capa 7 · IaC con Checkov (sesión 6)",  type: boolean, default: false }
+- { name: capaIac,          displayName: "Capa 7 · IaC con Checkov (sesión 7)",  type: boolean, default: false }
 - { name: capaSonar,        displayName: "Resultados en SonarQube (sesión 5)",   type: boolean, default: true }
 - { name: capaDast,         displayName: "Capa 6 · DAST contra un ambiente de prueba", type: boolean, default: false }
 - name: urlDast
@@ -147,8 +147,8 @@ stages:
         modo: mismo-repo
         bloquear: ${{ parameters.bloquear }}
         directorios: 'deploy/infra'                    # PERSONALICE: carpetas con Terraform, Bicep, etc.
-        politicas: ''                                               # sesión 6: carpeta de políticas propias
-        bloqueantes: ''                                             # sesión 6: IDs de checks que bloquean
+        politicas: ''                                               # sesión 7: carpeta de políticas propias
+        bloqueantes: ''                                             # sesión 7: IDs de checks que bloquean
 
 - ${{ if parameters.capaSonar }}:
   - stage: SonarQube

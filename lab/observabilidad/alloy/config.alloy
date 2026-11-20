@@ -1,0 +1,121 @@
+// Grafana Alloy · recolección de logs de Andes Market (sesión 8)
+// Flujo: descubrir contenedores -> leer sus logs -> etiquetar y contar señales -> enviar a Loki.
+// Los contadores (stage.metrics) quedan en http://alloy:12345/metrics con el prefijo loki_process_custom_
+// y Prometheus los usa para las alertas de prometheus/reglas.yml.
+
+discovery.docker "contenedores" {
+  host = "unix:///var/run/docker.sock"
+}
+
+// Etiquetas que llegan a Loki: proyecto y servicio de docker compose.
+discovery.relabel "etiquetas" {
+  targets = []
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    target_label  = "proyecto"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "servicio"
+  }
+}
+
+loki.source.docker "contenedores" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.contenedores.targets
+  relabel_rules = discovery.relabel.etiquetas.rules
+  forward_to    = [loki.process.seguridad.receiver]
+}
+
+loki.process "seguridad" {
+  forward_to = [loki.write.local.receiver]
+
+  // Los servicios .NET escriben JSON (override docker-compose.andes-logs.yml).
+  // Las líneas que no son JSON (SQL Server, Azurite) pasan sin cambios.
+  stage.json {
+    expressions = { nivel = "LogLevel" }
+  }
+  stage.labels {
+    values = { nivel = "" }
+  }
+
+  // ---- Señales de seguridad: cada regex deja un valor extraído y su contador lo cuenta ----
+
+  // Fuerza bruta: identity registra cada login fallido (¡con la contraseña! AM-44)
+  stage.regex {
+    expression = `(?P<login_fallido>Login fallido)`
+  }
+
+  // Respuestas por código, desde el log «Request finished» de ASP.NET
+  stage.regex {
+    expression = `"StatusCode":(?P<codigo_5xx>5\d\d)`
+  }
+  stage.regex {
+    expression = `"StatusCode":(?P<codigo_401_403>40[13])`
+  }
+
+  // Inyección SQL: errores de sintaxis de SQL Server que llegan al log de excepciones
+  stage.regex {
+    expression = `(?P<error_sql>Unclosed quotation mark|Incorrect syntax near|Invalid column name|[Cc]onversion failed|equal number of expressions)`
+  }
+
+  // Recorrido de directorios en la URL
+  stage.regex {
+    expression = `(?i)"Request starting[^"]*(?P<recorrido>\.\./|\.\.%2f|%2e%2e)`
+  }
+
+  // SSRF: notifications pidiendo a direcciones internas o de metadatos
+  stage.match {
+    selector = "{servicio=\"notifications\"}"
+
+    stage.regex {
+      expression = `Start processing HTTP request \w+ (?P<ssrf>https?://(169\.254\.|127\.|10\.|192\.168\.|localhost|host\.docker\.internal|identity|catalog|orders|payments|documents|notifications|gateway|web|sqlserver|azurite)[^"\s]*)`
+    }
+  }
+
+  stage.metrics {
+    metric.counter {
+      name        = "login_fallido_total"
+      description = "Logins fallidos registrados por identity"
+      source      = "login_fallido"
+      action      = "inc"
+    }
+    metric.counter {
+      name        = "respuestas_5xx_total"
+      description = "Respuestas 5xx registradas por ASP.NET"
+      source      = "codigo_5xx"
+      action      = "inc"
+    }
+    metric.counter {
+      name        = "respuestas_401_403_total"
+      description = "Respuestas 401 y 403 registradas por ASP.NET"
+      source      = "codigo_401_403"
+      action      = "inc"
+    }
+    metric.counter {
+      name        = "error_sql_total"
+      description = "Errores de sintaxis SQL en los logs"
+      source      = "error_sql"
+      action      = "inc"
+    }
+    metric.counter {
+      name        = "recorrido_directorios_total"
+      description = "Peticiones con ../ en la URL"
+      source      = "recorrido"
+      action      = "inc"
+    }
+    metric.counter {
+      name        = "ssrf_sospechosa_total"
+      description = "Peticiones salientes de notifications a destinos internos"
+      source      = "ssrf"
+      action      = "inc"
+    }
+  }
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
