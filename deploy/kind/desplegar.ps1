@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Crea un clúster kind, construye las imágenes de Andes Market, las carga en el clúster y aplica los
   manifiestos de deploy/k8s (con sus fallas) adaptados por deploy/kind.
@@ -22,7 +22,9 @@ function Invoke-Nativo { & $args[0] @($args | Select-Object -Skip 1); if ($LASTE
 $bin = Join-Path $HOME '.local\bin'
 New-Item -ItemType Directory -Force -Path $bin | Out-Null
 $env:PATH = "$bin$([IO.Path]::PathSeparator)$env:PATH"
-if ($IsWindows) { $so = 'windows'; $ext = '.exe' } elseif ($IsMacOS) { $so = 'darwin'; $ext = '' } else { $so = 'linux'; $ext = '' }
+# Windows PowerShell 5.1 no define $IsWindows: se usa también $env:OS
+$enWindows = $IsWindows -or ($env:OS -eq 'Windows_NT')
+if ($enWindows) { $so = 'windows'; $ext = '.exe' } elseif ($IsMacOS) { $so = 'darwin'; $ext = '' } else { $so = 'linux'; $ext = '' }
 $arq = if ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64') { 'arm64' } else { 'amd64' }
 if (-not (Get-Command kind -ErrorAction SilentlyContinue)) {
     Invoke-WebRequest "https://kind.sigs.k8s.io/dl/$kindVersion/kind-$so-$arq" -OutFile (Join-Path $bin "kind$ext")
@@ -30,7 +32,7 @@ if (-not (Get-Command kind -ErrorAction SilentlyContinue)) {
 if (-not (Get-Command kubectl -ErrorAction SilentlyContinue)) {
     Invoke-WebRequest "https://dl.k8s.io/release/$kubectlVersion/bin/$so/$arq/kubectl$ext" -OutFile (Join-Path $bin "kubectl$ext")
 }
-if (-not $IsWindows) { chmod +x (Join-Path $bin 'kind') (Join-Path $bin 'kubectl') }
+if (-not $enWindows) { chmod +x (Join-Path $bin 'kind') (Join-Path $bin 'kubectl') }
 
 if (-not ((kind get clusters 2>$null) -contains $cluster)) {
     Invoke-Nativo kind create cluster --name $cluster --wait 120s
