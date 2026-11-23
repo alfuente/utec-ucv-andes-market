@@ -1,0 +1,81 @@
+#cloud-config
+# VM del laboratorio DevSecOps UCV 2026 · (c) Alejandro Fuentes de la Hoz
+# Instala Docker, DefectDojo (HTTPS con Caddy), herramientas de Kubernetes y el agente de Azure Pipelines.
+# Avance: sudo tail -f /var/log/lab-instalacion.log · Resumen al terminar: /opt/lab/RESUMEN.txt
+package_update: true
+packages: [ca-certificates, curl, git, jq, python3, unzip]
+
+write_files:
+  - path: /opt/lab/instalar.sh
+    permissions: "0700"
+    content: |
+      #!/usr/bin/env bash
+      set -euo pipefail                      # sin -x: el registro no debe mostrar el PAT ni las claves
+      install -m 600 /dev/null /var/log/lab-instalacion.log
+      exec > >(tee -a /var/log/lab-instalacion.log) 2>&1
+      USUARIO=azureuser
+
+      # ---------------------------------------------------------------- Docker
+      install -m 0755 -d /etc/apt/keyrings
+      curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+      echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" > /etc/apt/sources.list.d/docker.list
+      apt-get update -y
+      apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+      usermod -aG docker "$USUARIO"
+
+      # ---------------------------------------------------------------- kind y kubectl (sesión 6 y stage de despliegue)
+      curl -fsSL -o /usr/local/bin/kind https://kind.sigs.k8s.io/dl/v0.32.0/kind-linux-amd64 && chmod +x /usr/local/bin/kind
+      curl -fsSL -o /usr/local/bin/kubectl https://dl.k8s.io/release/v1.34.1/bin/linux/amd64/kubectl && chmod +x /usr/local/bin/kubectl
+
+      # ---------------------------------------------------------------- DefectDojo
+      git clone --depth 1 --branch "${dd_version}" https://github.com/DefectDojo/django-DefectDojo.git /opt/defectdojo
+      cd /opt/defectdojo
+      # Detrás de Caddy (HTTPS) Django necesita confiar en el origen https://<ip>
+      cat > docker/extra_settings/local_settings.py <<'PY'
+      CSRF_TRUSTED_ORIGINS = ["https://${ip_publica}"]
+      SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+      PY
+      cat > .env <<'ENV'
+      DJANGO_VERSION=${dd_version}
+      NGINX_VERSION=${dd_version}
+      DD_PORT=8800
+      ENV
+      docker compose up -d
+      for i in $(seq 1 90); do
+        [ "$(curl -s -o /dev/null -w '%%{http_code}' http://localhost:8800/login)" = "200" ] && break
+        sleep 10
+      done
+      # Clave de admin y API key conocidas por Terraform (la API key ya quedó en el grupo de variables "defectdojo")
+      docker compose exec -T uwsgi python manage.py shell -c "
+      from django.contrib.auth.models import User
+      from rest_framework.authtoken.models import Token
+      u = User.objects.get(username='admin'); u.set_password('${dd_admin_clave}'); u.save()
+      Token.objects.filter(user=u).delete(); Token.objects.create(user=u, key='${dd_token}')
+      print('DefectDojo listo')"
+
+      # ---------------------------------------------------------------- HTTPS para los navegadores (certificado de la CA interna de Caddy)
+      docker run -d --name caddy --restart unless-stopped --network host -v caddy_data:/data caddy:2.10.0 \
+        caddy reverse-proxy --from "https://${ip_publica}" --to localhost:8800 --internal-certs
+
+      # ---------------------------------------------------------------- Agente de Azure Pipelines
+      if [ -n "${azp_token}" ]; then
+        AG=/home/$USUARIO/azagent
+        mkdir -p "$AG" && cd "$AG"
+        curl -fsSL "https://download.agent.dev.azure.com/agent/${agente_version}/vsts-agent-linux-x64-${agente_version}.tar.gz" | tar -xz
+        chown -R "$USUARIO:$USUARIO" "$AG"
+        sudo -u "$USUARIO" ./config.sh --unattended --url "${azp_url}" --auth pat --token "${azp_token}" \
+          --pool "${azp_pool}" --agent "vm-devsecops-lab" --work _work --replace --acceptTeeEula
+        ./svc.sh install "$USUARIO"
+        ./svc.sh start
+      fi
+
+      cat > /opt/lab/RESUMEN.txt <<'TXT'
+      DefectDojo para navegadores: https://${ip_publica}   (usuario admin; clave en: terraform output -raw defectdojo_clave_admin)
+      DefectDojo para el agente:   http://localhost:8800
+      Agente:                      pool ${azp_pool}, nombre vm-devsecops-lab
+      Registro de instalación:     /var/log/lab-instalacion.log
+      TXT
+      chmod 600 /opt/lab/RESUMEN.txt
+
+runcmd:
+  - [bash, /opt/lab/instalar.sh]
