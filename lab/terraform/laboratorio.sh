@@ -8,14 +8,14 @@
 #   ./laboratorio.sh aplicar          terraform init + apply (crea o actualiza todo)
 #   ./laboratorio.sh gates-on         sesión 5: críticos y altos rompen el pipeline de todas las parejas
 #   ./laboratorio.sh gates-off        vuelve el quality gate a modo observación
-#   ./laboratorio.sh salidas          URL de DefectDojo, clave de admin, SSH y comandos de encendido
+#   ./laboratorio.sh salidas          URL de SonarQube, dónde están los tokens, SSH y comandos de encendido
 #   ./laboratorio.sh destruir         borra todo al terminar el curso
 #
 # Secretos (si no están definidos, el script los pide sin mostrarlos en pantalla):
 #   AZDO_ORG_SERVICE_URL        https://dev.azure.com/<organizacion>
 #   AZDO_PERSONAL_ACCESS_TOKEN  PAT de Terraform (alcance completo, vigencia corta)
 #   TF_VAR_agente_pat           PAT del agente (solo con crear_vm = true)
-#   TF_VAR_defectdojo_token     API key v2 de DefectDojo (solo con crear_vm = false)
+#   TF_VAR_sonar_tokens         tokens de SonarQube por proyecto, en HCL: {"andes-demo"="sqp_..."} (opcional)
 #   TF_VAR_repo_fuente_token    token de lectura del repositorio fuente (vacío si es público)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -49,8 +49,8 @@ verificar() {
   pedir AZDO_ORG_SERVICE_URL "URL de la organización (https://dev.azure.com/<organizacion>)"
   pedir AZDO_PERSONAL_ACCESS_TOKEN "PAT de Terraform" secreto
   if grep -qE '^[[:space:]]*crear_vm[[:space:]]*=[[:space:]]*false' terraform.tfvars; then
-    echo "Modo local (crear_vm = false): no se crea nada en Azure; DefectDojo y el agente corren en su equipo."
-    pedir TF_VAR_defectdojo_token "API key v2 de su DefectDojo local" secreto
+    echo "Modo local (crear_vm = false): no se crea nada en Azure; SonarQube y el agente corren en su equipo."
+    echo "Levante SonarQube con ../sonarqube/levantar-sonarqube.sh <proyecto> y pase los tokens en TF_VAR_sonar_tokens."
   else
     if grep -qE 'AAAA\.\.\.' terraform.tfvars; then echo "Falta ssh_clave_publica en terraform.tfvars." >&2; exit 1; fi
     pedir TF_VAR_agente_pat "PAT del agente (Agent Pools: Read & manage)" secreto
@@ -71,11 +71,11 @@ cambiar_gate() {   # cambiar_gate true|false
 case "$ACCION" in
   verificar) verificar ;;
   aplicar)   verificar; terraform init -upgrade -input=false; terraform apply ;;
-  gates-on)  verificar; cambiar_gate true;  terraform apply -target=azuredevops_variable_group.defectdojo ;;
-  gates-off) verificar; cambiar_gate false; terraform apply -target=azuredevops_variable_group.defectdojo ;;
+  gates-on)  verificar; cambiar_gate true;  terraform apply -target=azuredevops_variable_group.sonarqube ;;
+  gates-off) verificar; cambiar_gate false; terraform apply -target=azuredevops_variable_group.sonarqube ;;
   salidas)
     terraform output
-    echo; echo "Clave de admin de DefectDojo:"; terraform output -raw defectdojo_clave_admin 2>/dev/null || echo "(no aplica: crear_vm = false)"; echo ;;
+    ;;
   destruir)  verificar; terraform destroy ;;
   *) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac

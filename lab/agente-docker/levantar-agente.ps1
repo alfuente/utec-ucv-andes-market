@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Levanta el agente de Azure Pipelines en Docker y espera a que quede «Online».
   Versión bash equivalente: levantar-agente.sh

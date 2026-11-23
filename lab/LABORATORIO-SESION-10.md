@@ -112,7 +112,7 @@ La presentación y la evidencia se califican con la rúbrica de **E5** (15 % de 
 | Criterio | Peso | Qué se mira |
 |---|---|---|
 | Señales de seguridad | 35 % | 3 señales ligadas a amenazas del modelo, con evento, fuente, umbral, responsable y acción; una implementada y probada |
-| Riesgo y evolución | 35 % | Residual final frente al inherente, evolución de hallazgos en SonarQube (o DefectDojo) y madurez actual frente a la inicial |
+| Riesgo y evolución | 35 % | Residual final frente al inherente, evolución de hallazgos en SonarQube y madurez actual frente a la inicial |
 | Presentación y roadmap | 30 % | 4 minutos, clara; roadmap actualizado; cada integrante responde bien su pregunta |
 
 Los puntos A, B y D de la lista son la evidencia de **E4** (25 %), que se entrega antes, el domingo 6/12. Las

@@ -1,16 +1,24 @@
 #cloud-config
 # VM del laboratorio DevSecOps UCV 2026 · (c) Alejandro Fuentes de la Hoz
-# Instala Docker, DefectDojo (HTTPS con Caddy), herramientas de Kubernetes y el agente de Azure Pipelines.
+# Instala Docker, SonarQube (HTTPS con Caddy), herramientas de Kubernetes y el agente de Azure Pipelines.
 # Avance: sudo tail -f /var/log/lab-instalacion.log · Resumen al terminar: /opt/lab/RESUMEN.txt
 package_update: true
 packages: [ca-certificates, curl, git, jq, python3, unzip]
 
 write_files:
+  # Los mismos archivos de lab/sonarqube que usan los alumnos
+  - path: /opt/sonarqube/docker-compose.yml
+    encoding: b64
+    content: ${sonar_compose}
+  - path: /opt/sonarqube/configurar-sonarqube.py
+    encoding: b64
+    permissions: "0700"
+    content: ${sonar_config}
   - path: /opt/lab/instalar.sh
     permissions: "0700"
     content: |
       #!/usr/bin/env bash
-      set -euo pipefail                      # sin -x: el registro no debe mostrar el PAT ni las claves
+      set -euo pipefail                      # sin -x: el registro no debe mostrar el PAT ni los tokens
       install -m 600 /dev/null /var/log/lab-instalacion.log
       exec > >(tee -a /var/log/lab-instalacion.log) 2>&1
       USUARIO=azureuser
@@ -27,35 +35,19 @@ write_files:
       curl -fsSL -o /usr/local/bin/kind https://kind.sigs.k8s.io/dl/v0.32.0/kind-linux-amd64 && chmod +x /usr/local/bin/kind
       curl -fsSL -o /usr/local/bin/kubectl https://dl.k8s.io/release/v1.34.1/bin/linux/amd64/kubectl && chmod +x /usr/local/bin/kubectl
 
-      # ---------------------------------------------------------------- DefectDojo
-      git clone --depth 1 --branch "${dd_version}" https://github.com/DefectDojo/django-DefectDojo.git /opt/defectdojo
-      cd /opt/defectdojo
-      # Detrás de Caddy (HTTPS) Django necesita confiar en el origen https://<ip>
-      cat > docker/extra_settings/local_settings.py <<'PY'
-      CSRF_TRUSTED_ORIGINS = ["https://${ip_publica}"]
-      SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-      PY
-      cat > .env <<'ENV'
-      DJANGO_VERSION=${dd_version}
-      NGINX_VERSION=${dd_version}
-      DD_PORT=8800
-      ENV
+      # ---------------------------------------------------------------- SonarQube
+      # Un proyecto y un token de análisis por proyecto de Azure DevOps. La clave de admin queda en
+      # /opt/sonarqube/.credenciales y los tokens en /opt/lab/sonarqube-tokens.txt (solo root).
+      cd /opt/sonarqube
       docker compose up -d
-      for i in $(seq 1 90); do
-        [ "$(curl -s -o /dev/null -w '%%{http_code}' http://localhost:8800/login)" = "200" ] && break
-        sleep 10
-      done
-      # Clave de admin y API key conocidas por Terraform (la API key ya quedó en el grupo de variables "defectdojo")
-      docker compose exec -T uwsgi python manage.py shell -c "
-      from django.contrib.auth.models import User
-      from rest_framework.authtoken.models import Token
-      u = User.objects.get(username='admin'); u.set_password('${dd_admin_clave}'); u.save()
-      Token.objects.filter(user=u).delete(); Token.objects.create(user=u, key='${dd_token}')
-      print('DefectDojo listo')"
+      install -m 600 /dev/null /opt/lab/sonarqube-tokens.txt
+%{ for p in proyectos ~}
+      python3 configurar-sonarqube.py "${p}" >> /opt/lab/sonarqube-tokens.txt 2>&1 || echo "AVISO: no se configuró ${p}" >> /opt/lab/sonarqube-tokens.txt
+%{ endfor ~}
 
       # ---------------------------------------------------------------- HTTPS para los navegadores (certificado de la CA interna de Caddy)
       docker run -d --name caddy --restart unless-stopped --network host -v caddy_data:/data caddy:2.10.0 \
-        caddy reverse-proxy --from "https://${ip_publica}" --to localhost:8800 --internal-certs
+        caddy reverse-proxy --from "https://${ip_publica}" --to localhost:9000 --internal-certs
 
       # ---------------------------------------------------------------- Agente de Azure Pipelines
       if [ -n "${azp_token}" ]; then
@@ -70,8 +62,9 @@ write_files:
       fi
 
       cat > /opt/lab/RESUMEN.txt <<'TXT'
-      DefectDojo para navegadores: https://${ip_publica}   (usuario admin; clave en: terraform output -raw defectdojo_clave_admin)
-      DefectDojo para el agente:   http://localhost:8800
+      SonarQube para navegadores:  https://${ip_publica}   (usuario admin; clave en /opt/sonarqube/.credenciales)
+      SonarQube para el agente:    http://localhost:9000
+      Tokens por proyecto:         sudo cat /opt/lab/sonarqube-tokens.txt  → copiarlos a sonar_tokens y volver a aplicar
       Agente:                      pool ${azp_pool}, nombre vm-devsecops-lab
       Registro de instalación:     /var/log/lab-instalacion.log
       TXT

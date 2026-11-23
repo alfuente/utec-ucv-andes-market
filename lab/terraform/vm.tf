@@ -1,20 +1,9 @@
-# VM del laboratorio en Azure: Ubuntu 24.04 con Docker, DefectDojo (detrás de HTTPS) y el agente propio de
+# VM del laboratorio en Azure: Ubuntu 24.04 con Docker, SonarQube (detrás de HTTPS) y el agente propio de
 # Azure Pipelines, instalados por cloud-init en el primer arranque (unos 15 minutos).
 # (c) Alejandro Fuentes de la Hoz · Curso DevSecOps UCV 2026
 
 locals {
   vm = var.crear_vm ? 1 : 0
-}
-
-resource "random_password" "dd_admin" {
-  count   = local.vm
-  length  = 20
-  special = false
-}
-
-resource "random_id" "dd_token" {
-  count       = local.vm
-  byte_length = 20 # 40 caracteres hexadecimales, el formato de los tokens de DefectDojo
 }
 
 resource "azurerm_resource_group" "lab" {
@@ -49,7 +38,7 @@ resource "azurerm_network_security_group" "lab" {
   lifecycle {
     precondition {
       condition     = length(var.ips_permitidas) > 0
-      error_message = "Defina ips_permitidas: DefectDojo y SSH nunca quedan abiertos a todo internet."
+      error_message = "Defina ips_permitidas: SonarQube y SSH nunca quedan abiertos a todo internet."
     }
   }
 
@@ -65,7 +54,7 @@ resource "azurerm_network_security_group" "lab" {
     destination_address_prefix = "*"
   }
   security_rule {
-    name                       = "defectdojo-https-desde-ips-permitidas"
+    name                       = "sonarqube-https-desde-ips-permitidas"
     priority                   = 110
     direction                  = "Inbound"
     access                     = "Allow"
@@ -133,12 +122,12 @@ resource "azurerm_linux_virtual_machine" "lab" {
     version   = "latest"
   }
 
-  # Contiene secretos de un solo uso (PAT de registro del agente, clave inicial de DefectDojo): use un PAT de
-  # 1 día y cambie la clave de admin de DefectDojo después del primer ingreso.
+  # Contiene un secreto de un solo uso (PAT de registro del agente): use un PAT de 1 día.
+  # SonarQube se configura con los mismos archivos de lab/sonarqube que usan los alumnos.
   custom_data = base64encode(templatefile("${path.module}/vm-cloud-init.yaml.tftpl", {
-    dd_version     = var.defectdojo_version
-    dd_admin_clave = random_password.dd_admin[0].result
-    dd_token       = random_id.dd_token[0].hex
+    sonar_compose  = filebase64("${path.module}/../sonarqube/docker-compose.yml")
+    sonar_config   = filebase64("${path.module}/../sonarqube/configurar-sonarqube.py")
+    proyectos      = keys(var.proyectos)
     ip_publica     = azurerm_public_ip.lab[0].ip_address
     azp_url        = data.azuredevops_client_config.actual.organization_url
     azp_token      = var.agente_pat

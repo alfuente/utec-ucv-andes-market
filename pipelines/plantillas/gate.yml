@@ -1,5 +1,5 @@
 # Decide si el quality gate está activo en esta ejecución y lo deja en la variable GATE (1 o 0).
-# Se activa si el parámetro "bloquear" del pipeline es true, o si el grupo de variables "defectdojo"
+# Se activa si el parámetro "bloquear" del pipeline es true, o si el grupo de variables "sonarqube"
 # tiene GATE_ACTIVO = true (el docente lo activa para todas las parejas desde la sesión 5 con Terraform).
 parameters:
 - name: bloquear

@@ -8,15 +8,14 @@ output "pipelines_seguridad" {
   value       = { for k, d in azuredevops_build_definition.seguridad : k => d.id }
 }
 
-output "defectdojo_url" {
-  description = "DefectDojo para los navegadores (certificado de la CA interna de Caddy: el navegador pedirá aceptarlo)"
-  value       = var.crear_vm ? "https://${azurerm_public_ip.lab[0].ip_address}" : var.defectdojo_url
+output "sonarqube_url" {
+  description = "SonarQube para los navegadores (certificado de la CA interna de Caddy: el navegador pedirá aceptarlo)"
+  value       = var.crear_vm ? "https://${azurerm_public_ip.lab[0].ip_address}" : var.sonar_url
 }
 
-output "defectdojo_clave_admin" {
-  description = "Clave inicial del usuario admin de DefectDojo: cámbiela en el primer ingreso"
-  value       = var.crear_vm ? random_password.dd_admin[0].result : null
-  sensitive   = true
+output "sonarqube_tokens" {
+  description = "Dónde están la clave de admin y los tokens por proyecto que generó la VM"
+  value       = var.crear_vm ? "ssh azureuser@${azurerm_public_ip.lab[0].ip_address} sudo cat /opt/lab/sonarqube-tokens.txt" : "lab/sonarqube/levantar-sonarqube <proyecto> en su equipo"
 }
 
 output "ssh" {

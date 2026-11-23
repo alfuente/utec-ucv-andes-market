@@ -53,16 +53,18 @@ src/Services/Notifications webhooks a clientes
 db/init.sql                esquemas y datos sintéticos
 deploy/k8s                 manifiestos para AKS
 deploy/infra/main.bicep    infraestructura Azure (referencia)
-pipelines/seguridad.yml    pipeline de seguridad por capas con DefectDojo (el que se ejecuta)
+pipelines/seguridad.yml    pipeline de seguridad por capas del docente (8 capas, con despliegue a kind)
 seguridad-ci/              kit del pipeline de seguridad paralelo para los módulos (sin tocar su pipeline actual)
 pipelines/original/        pipeline original de build y despliegue (inseguro a propósito; solo se lee)
-lab/                       laboratorio en Azure DevOps como código (Terraform, agente, DefectDojo, ensayo local)
+lab/                       laboratorios por sesión, SonarQube, agente, observabilidad, incidente y Terraform del curso
 ```
 
 ## Laboratorio en Azure DevOps
 
-**Equipos del curso:** la preparación del laboratorio 4 (organización de la UCV, agente existente y kit
-`seguridad-ci/`) está en [`lab/LABORATORIO-ALUMNOS.md`](lab/LABORATORIO-ALUMNOS.md).
+**Equipos del curso:** la preparación del laboratorio con la versión 2 del código (SonarQube, sin DefectDojo) y el
+script que deja su repo al día sin cambiar el nombre del pipeline están en
+[`lab/LABORATORIO-ALUMNOS.md`](lab/LABORATORIO-ALUMNOS.md). Para llevar las capas al pipeline de su módulo:
+[`seguridad-ci/GUIA-CAPAS-EN-SU-PIPELINE.md`](seguridad-ci/GUIA-CAPAS-EN-SU-PIPELINE.md).
 
 Variante con Terraform: ver [`lab/README.md`](lab/README.md): Terraform crea los proyectos de los equipos, el pipeline de seguridad, el
-environment con aprobación y las políticas de rama; los scripts instalan el agente propio y DefectDojo.
+environment con aprobación y las políticas de rama; los scripts instalan el agente propio y SonarQube.

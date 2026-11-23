@@ -1,4 +1,4 @@
-# Laboratorio 100% en su equipo, sin costo en Azure: DefectDojo y el agente corren en su computador.
+# Laboratorio 100% en su equipo, sin costo en Azure: SonarQube y el agente corren en su computador.
 # Copie este archivo como terraform.tfvars y complete. No lo suba al repositorio.
 # Terraform solo crea cosas en Azure DevOps (gratis con hasta 5 usuarios Basic y 1 agente propio).
 
@@ -15,5 +15,5 @@ proyectos = {
 
 # --- Sin VM en Azure
 crear_vm       = false
-defectdojo_url = "http://localhost:8800"       # el agente corre en el mismo equipo que DefectDojo
-# La API key va por variable de entorno: TF_VAR_defectdojo_token (laboratorio.sh/.ps1 la pide)
+sonar_url = "http://host.docker.internal:9000"   # agente en Docker (lab/agente-docker); agente instalado: http://localhost:9000
+# Tokens: levante SonarQube con lab/sonarqube/levantar-sonarqube <proyecto> y páselos en TF_VAR_sonar_tokens

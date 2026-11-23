@@ -32,10 +32,6 @@ jobs:
       docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$CODIGO:/src:ro" -v "$RES:/res" -w /src "$IMG_KUBESCAPE" \
         scan framework nsa,mitre "$OBJETIVO_K8S" --format sarif --output /res/sarif/kubescape.sarif || true
     displayName: Trivy config y Kubescape
-  - template: ../comun/defectdojo.yml
-    parameters: { scanType: Trivy Scan, archivo: $(RES)/trivy-k8s.json, titulo: Trivy Kubernetes }
-  - template: ../comun/defectdojo.yml
-    parameters: { scanType: Kubescape JSON Importer, archivo: $(RES)/kubescape.json, titulo: Kubescape }
   - bash: python3 "$KIT/scripts/gate.py" trivy-config "$RES/trivy-k8s.json"
     displayName: Quality gate · Kubernetes
   - publish: $(RES)

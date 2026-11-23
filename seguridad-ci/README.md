@@ -14,7 +14,8 @@ solo puede romper este pipeline.
 | `ejemplo-andes-market.yml` | Ejemplo resuelto con las rutas de Andes Market (el de las demos) |
 | `capas/*.yml` | Una plantilla por capa: secretos, SAST, dependencias, contenedores, Kubernetes, DAST e IaC (Checkov) |
 | `capas/sonarqube.yml` | Desde la sesión 5: análisis de SonarQube e importación de los SARIF de todas las capas |
-| `comun/*.yml`, `scripts/` | Preparación del job, carga opcional a DefectDojo, normalización de SARIF y quality gates |
+| `comun/preparar.yml`, `scripts/` | Preparación del job, normalización de SARIF y quality gates |
+| `GUIA-CAPAS-EN-SU-PIPELINE.md` | Paso a paso para agregar estas capas al pipeline de **su** módulo |
 
 ## ¿Por dónde parto?
 
@@ -29,8 +30,8 @@ solo puede romper este pipeline.
 1. Copie la carpeta `seguridad-ci/` en la raíz del repo del módulo, en una rama nueva, y haga el PR.
 2. Busque `PERSONALICE` en `pipeline.yml` y ajuste el pool, la solución .NET, las imágenes y la carpeta de
    manifiestos.
-3. **Pipelines → Library**: grupo de variables `defectdojo` con `DD_URL`, `DD_TOKEN` (secreta),
-   `DD_PRODUCTO` (el nombre de su módulo) y `GATE_ACTIVO = false`.
+3. **Pipelines → Library**: grupo de variables `sonarqube` con `SONAR_URL`, `SONAR_TOKEN` (secreta),
+   `SONAR_PROYECTO` (el nombre de su módulo) y `GATE_ACTIVO = false`.
 4. **Pipelines → New pipeline** → su repo → **Existing Azure Pipelines YAML file** → `/seguridad-ci/pipeline.yml`.
 5. **Run**: marque las capas de la sesión y deje *bloquear* sin marcar. Autorice el pool y el grupo de variables
    la primera vez (*Permit*).
@@ -48,7 +49,7 @@ sesión 5 basta con marcar *Capa 4 · Contenedores* al ejecutar, o cambiar su `d
   - stage: Contenedores
     dependsOn: []                       # corre en paralelo con las demás capas
     jobs:
-    - template: capas/contenedores.yml  # la plantilla trae los pasos, DefectDojo y el gate
+    - template: capas/contenedores.yml  # la plantilla trae los pasos, el SARIF y el gate
       parameters:
         bloquear: ${{ parameters.bloquear }}
         imagenes:
@@ -58,7 +59,7 @@ sesión 5 basta con marcar *Capa 4 · Contenedores* al ejecutar, o cambiar su `d
 ```
 
 Para una herramienta nueva, copie una plantilla de `capas/` y mantenga su esquema: `preparar` → herramienta →
-`defectdojo` → `gate.py` → `publish`.
+SARIF en `sarif/` → `gate.py` → `publish`.
 
 ## Resultados en SonarQube (desde la sesión 5)
 
@@ -68,8 +69,8 @@ el análisis propio de SonarQube (código, Dockerfiles, Kubernetes, Terraform y 
 (`scripts/sonar-gate.py`) con la misma lógica de observación o bloqueo.
 
 1. SonarQube alcanzable desde el agente: `.\lab\sonarqube\levantar-sonarqube.ps1` (Windows) o `lab/sonarqube/levantar-sonarqube.sh` (Linux) lo levanta y entrega el token.
-2. Grupo de variables `sonarqube`: `SONAR_URL`, `SONAR_TOKEN` (secreta) y `SONAR_PROYECTO`.
-3. Marque *Resultados en SonarQube* al ejecutar. DefectDojo queda opcional: con `DD_URL` vacía se omite.
+2. Grupo de variables `sonarqube`: `SONAR_URL`, `SONAR_TOKEN` (secreta), `SONAR_PROYECTO` y `GATE_ACTIVO`.
+3. Marque *Resultados en SonarQube* al ejecutar (viene marcado por defecto).
 
 Límites: SonarQube Community no indexa archivos JSON, así que los hallazgos sobre `appsettings.json` o
 `packages.lock.json` no se importan (siguen en el artefacto). De las imágenes solo pasan los críticos y altos,
@@ -89,5 +90,5 @@ anclados a la línea 1 de su Dockerfile.
 
 Las plantillas necesitan un agente Linux con Docker: el de `lab/agente`, el de `lab/agente-docker` o una VM de la
 empresa (ver el anexo de `lab/LABORATORIO-ALUMNOS.md`). Con agentes de Microsoft (`vmImage: ubuntu-latest`) las
-capas corren igual, pero DefectDojo tiene que ser alcanzable desde internet. Si no lo es, deje `DD_URL` vacía y
-revise los reportes en los artefactos del pipeline.
+capas corren igual, pero SonarQube tiene que ser alcanzable desde internet. Si no lo es, desmarque *Resultados en
+SonarQube* y revise los reportes en los artefactos del pipeline.

@@ -29,10 +29,6 @@ jobs:
       docker run --rm -v "$CODIGO:/src:ro" -w /src "$IMG_HADOLINT" hadolint --format sarif --failure-threshold none $DFS > "$RES/sarif/hadolint.sarif" || true
       docker run --rm -v "$RES:/res" "$IMG_TRIVY" convert --format sarif --output /res/sarif/trivy-dockerfiles.sarif /res/trivy-dockerfiles.json || true
     displayName: Hadolint y Trivy config
-  - template: ../comun/defectdojo.yml
-    parameters: { scanType: Hadolint Dockerfile check, archivo: $(RES)/hadolint.json, titulo: Hadolint }
-  - template: ../comun/defectdojo.yml
-    parameters: { scanType: Trivy Scan, archivo: $(RES)/trivy-dockerfiles.json, titulo: Trivy Dockerfiles }
   - ${{ each img in parameters.imagenes }}:
     - bash: |
         docker build -f "$CODIGO/${{ img.dockerfile }}" -t "seguridad-ci/${{ img.nombre }}:$(Build.BuildId)" "$CODIGO/${{ img.contexto }}"
@@ -43,8 +39,6 @@ jobs:
           --output "/res/sarif/trivy-imagen-${{ img.nombre }}.sarif" "/res/trivy-imagen-${{ img.nombre }}.json" || true
         echo "trivy-imagen-${{ img.nombre }}=${{ img.dockerfile }}" >> "$RES/sarif/anclas.txt"
       displayName: 'Construir y escanear la imagen ${{ img.nombre }}'
-    - template: ../comun/defectdojo.yml
-      parameters: { scanType: Trivy Scan, archivo: '$(RES)/trivy-imagen-${{ img.nombre }}.json', titulo: 'Trivy imagen ${{ img.nombre }}' }
   - bash: |
       python3 "$KIT/scripts/gate.py" hadolint "$RES/hadolint.json"; a=$?
       python3 "$KIT/scripts/gate.py" trivy-config "$RES/trivy-dockerfiles.json"; b=$?

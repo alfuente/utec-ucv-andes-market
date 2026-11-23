@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Instala el agente propio de Azure Pipelines desde Windows, dentro de WSL2 (Ubuntu), con Docker, kind y kubectl.
   Versión bash equivalente: instalar-agente.sh (este script la ejecuta dentro de WSL).

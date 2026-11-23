@@ -1,14 +1,14 @@
 # Laboratorio en Azure DevOps como código
 
-> **Equipos del curso:** sigan [`LABORATORIO-ALUMNOS.md`](LABORATORIO-ALUMNOS.md) (preparación del laboratorio 4). Esta
-> página es la variante con Terraform para el docente.
+> **Equipos del curso:** sigan [`LABORATORIO-ALUMNOS.md`](LABORATORIO-ALUMNOS.md) (versión 2 del código, con
+> SonarQube, y `actualizar-repo.ps1` para dejar su repo al día). Esta página es la variante con Terraform para el docente.
 
 (c) Alejandro Fuentes de la Hoz · Curso DevSecOps UCV 2026
 
-Un `terraform apply` deja listo todo el laboratorio: la VM en Azure con DefectDojo y el agente de pipelines ya
+Un `terraform apply` deja listo todo el laboratorio: la VM en Azure con SonarQube y el agente de pipelines ya
 instalados, y en Azure DevOps los proyectos de los equipos con el pipeline de seguridad, sus variables, el
 ambiente con aprobación y las políticas de rama. Lo único manual es crear dos PAT, completar un archivo de
-variables y aceptar el certificado de DefectDojo la primera vez.
+variables, copiar los tokens de SonarQube a `sonar_tokens` y aceptar el certificado la primera vez.
 
 ## 1. Qué queda automático y qué hace usted
 
@@ -19,26 +19,25 @@ variables y aceptar el certificado de DefectDojo la primera vez.
 | Completar `lab/terraform/terraform.tfvars` (equipos, su IP, su clave SSH) | Usted, una vez | Su computador o Azure Cloud Shell |
 | `laboratorio.sh aplicar` o `laboratorio.ps1 aplicar` (hacen `terraform apply`) | Usted, un comando | Su computador o Azure Cloud Shell |
 | VM Ubuntu en Azure, red con acceso solo desde sus IP, apagado automático diario | **Terraform** | `lab/terraform/vm.tf` |
-| Docker, kind, kubectl, DefectDojo con HTTPS, usuario admin y API key | **Terraform (cloud-init en la VM)** | `lab/terraform/vm-cloud-init.yaml.tftpl` |
+| Docker, kind, kubectl, SonarQube con HTTPS, un proyecto y un token por equipo | **Terraform (cloud-init en la VM)** | `lab/terraform/vm-cloud-init.yaml.tftpl` |
 | Agente de Azure Pipelines registrado en el pool Andes-Lab | **Terraform (cloud-init en la VM)** | mismo archivo |
-| Proyectos por equipo, repositorio importado, pipelines, grupo de variables con la API key de DefectDojo, environment con aprobación, políticas de rama, permisos | **Terraform** | `lab/terraform/azuredevops.tf` |
+| Proyectos por equipo, repositorio importado, pipelines, grupo de variables `sonarqube` (URL, proyecto, token y `GATE_ACTIVO`), environment con aprobación, políticas de rama, permisos | **Terraform** | `lab/terraform/azuredevops.tf` |
 | Activar los quality gates para todos los equipos (sesión 5) | Usted: `laboratorio.sh gates-on` o `laboratorio.ps1 gates-on` | `terraform.tfvars` (`gate_activo`) |
 | Encender la VM antes de cada clase | Usted: `az vm start -g rg-devsecops-lab -n vm-devsecops-lab` | Su equipo o Cloud Shell |
 | Borrar todo al terminar el curso | Usted: `laboratorio.sh destruir` o `laboratorio.ps1 destruir` | Su equipo o Cloud Shell |
 
 Sin VM en Azure (máquina del cliente o la suya): `crear_vm = false` y los scripts manuales
-`agente/instalar-agente` y `defectdojo/levantar-defectdojo` (ver sección 6).
+`agente/instalar-agente` y `sonarqube/levantar-sonarqube` (ver sección 6).
 
 **Cada script viene en bash (`.sh`) y en PowerShell (`.ps1`)**, con el mismo nombre y el mismo comportamiento:
 
 | Script | bash (Linux, macOS, WSL, Cloud Shell) | PowerShell 7 (Windows, macOS, Linux, Cloud Shell) |
 |---|---|---|
 | Terraform: verificar, aplicar, gates, salidas, destruir | `lab/terraform/laboratorio.sh` | `lab/terraform/laboratorio.ps1` |
-| DefectDojo en una máquina propia | `lab/defectdojo/levantar-defectdojo.sh` | `lab/defectdojo/levantar-defectdojo.ps1` |
+| SonarQube en una máquina propia | `lab/sonarqube/levantar-sonarqube.sh` | `lab/sonarqube/levantar-sonarqube.ps1` |
 | Agente propio de Azure Pipelines | `lab/agente/instalar-agente.sh` | `lab/agente/instalar-agente.ps1` (lo instala en WSL2) |
 | Ensayo local de las 8 capas | `lab/ensayo-local.sh` | `lab/ensayo-local.ps1` |
 | Andes Market en kind (sesión 6) | `deploy/kind/desplegar.sh` | `deploy/kind/desplegar.ps1` |
-| Subir un reporte a DefectDojo | `pipelines/scripts/subir-defectdojo.sh` | `pipelines/scripts/subir-defectdojo.ps1` |
 
 El pipeline de Azure DevOps sigue usando las versiones bash, porque corre en el agente Linux. En Windows, si la
 política bloquea los scripts: `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`.
@@ -97,11 +96,13 @@ la CLI de Azure y Git.
    | Suscripción | `export ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv)` | `$env:ARM_SUBSCRIPTION_ID = az account show --query id -o tsv` |
 
 6. **Aplicar:** `./laboratorio.sh aplicar` o `.\laboratorio.ps1 aplicar` (hace `terraform init` y `terraform apply`).
-   Al terminar muestra la URL de DefectDojo y el comando SSH; `salidas` muestra además la clave de admin.
+   Al terminar muestra la URL de SonarQube, el comando SSH y dónde quedan los tokens.
 7. **Esperar la instalación** (unos 15 minutos): `ssh azureuser@<ip>` y `sudo tail -f /var/log/lab-instalacion.log`.
    Termina cuando aparece `/opt/lab/RESUMEN.txt` y el agente figura «Online» en Organization settings → Agent pools.
-8. **Abrir DefectDojo** en `https://<ip>`: el navegador avisa que el certificado no es público (lo emite la CA
-   interna de Caddy); acéptelo, ingrese como admin y **cambie la clave**.
+8. **Tokens de SonarQube:** `ssh azureuser@<ip> sudo cat /opt/lab/sonarqube-tokens.txt`. Copie cada token a
+   `sonar_tokens` (por ejemplo `$env:TF_VAR_sonar_tokens = '{"andes-demo"="sqp_..."}'`) y vuelva a aplicar.
+   SonarQube abre en `https://<ip>`: el navegador avisa que el certificado no es público (lo emite la CA interna
+   de Caddy); acéptelo. La clave de admin está en `/opt/sonarqube/.credenciales`.
 9. **Primera ejecución:** Pipelines → andes-seguridad → Run. Opcional: instale la extensión «SARIF SAST Scans
    Tab» (Microsoft DevLabs) para ver los hallazgos de Semgrep en una pestaña del pipeline.
 
@@ -120,8 +121,8 @@ Andes Market está sembrado para que cada capa encuentre algo. Valores aproximad
 | 6 · IaC (introducción) | Checkov | Decenas de malas configuraciones en el Bicep de referencia (Storage y SQL públicos, TLS 1.0, WAF en Detección, ACR con usuario admin) y en el pipeline original. Informativo, sin gate. |
 | 7 · DAST | ZAP baseline | Encabezados de seguridad ausentes, cookies sin flags, Swagger y páginas de error expuestas. Pocos o ningún riesgo alto (ZAP baseline no ataca). |
 
-En DefectDojo queda un producto por proyecto (por ejemplo `andes-demo`) con un test por herramienta; como el
-pipeline usa reimport, al corregir un hallazgo y volver a ejecutar, el hallazgo pasa a mitigado y se ve la curva.
+Los reportes de cada capa quedan como artefacto de la ejecución. Con el kit `seguridad-ci`, además, todos llegan a
+SonarQube como issues externos del proyecto del equipo, y su pestaña *Activity* muestra la evolución.
 
 ## 5. Quality gates: cuándo se rompe el pipeline
 
@@ -156,24 +157,24 @@ En una máquina Ubuntu propia o del cliente (4 vCPU, 16 GB, 100 GB, Docker):
 
 bash (Ubuntu):
 ```bash
-lab/defectdojo/levantar-defectdojo.sh            # DefectDojo en el puerto 8800
+lab/sonarqube/levantar-sonarqube.sh <proyecto>   # SonarQube en el puerto 9000
 AZP_URL=https://dev.azure.com/<org> AZP_TOKEN=<PAT del agente> lab/agente/instalar-agente.sh
 ```
 PowerShell (Windows con Docker Desktop y WSL2):
 ```powershell
-.\lab\defectdojo\levantar-defectdojo.ps1         # DefectDojo en el puerto 8800, sobre Docker Desktop
+.\lab\sonarqube\levantar-sonarqube.ps1 <proyecto> # SonarQube en el puerto 9000, sobre Docker Desktop
 $env:AZP_URL = 'https://dev.azure.com/<org>'
 .\lab\agente\instalar-agente.ps1                 # pide el PAT; instala el agente Linux dentro de WSL2
 ```
 El agente va en WSL2 y no como agente Windows nativo porque el pipeline usa pasos bash e imágenes Docker de Linux.
 
-Luego Terraform con `crear_vm = false`, `defectdojo_url` y `TF_VAR_defectdojo_token` (API key v2 de DefectDojo).
+Luego Terraform con `crear_vm = false`, `sonar_url` y `TF_VAR_sonar_tokens` (los tokens que entregó el script).
 
 ## 7. Cómo mostrarlo en clase
 
 | Momento | Qué mostrar |
 |---|---|
-| Sesión 1 | Una ejecución ya terminada: las 8 capas, sus avisos de gate y el producto en DefectDojo. |
+| Sesión 1 | Una ejecución ya terminada: las 8 capas, sus avisos de gate y sus reportes. |
 | Sesión 3 | Gitleaks contradice «Key Vault para secretos»; un PR que corrige un finding pasa por revisor y pipeline; el gate con `bloquear = true`. |
 | Sesión 4 | Qué detectó cada capa y qué no, cruzado con el modelo de amenazas. |
 | Sesión 5 | Contenedores y Kubernetes: imagen endurecida, Kubescape sobre kind y Pod Security; resultados centralizados en SonarQube (`lab/LABORATORIO-SESION-5.md`). |
@@ -194,6 +195,6 @@ falla, `lab/ensayo-local.sh` o `lab\ensayo-local.ps1` genera los mismos reportes
 | El agente no aparece en el pool | La instalación sigue corriendo (vea el log) o el PAT del agente venció antes de que arrancara la VM. |
 | «No hosted parallelism has been purchased or granted» | El pipeline quedó apuntando a agentes de Microsoft: use el pool Andes-Lab (es el que fija `pipelines/seguridad.yml`). |
 | El pipeline queda «Queued» mucho tiempo | Un solo trabajo paralelo por organización: otro equipo está ejecutando. |
-| DefectDojo no abre | La VM está apagada (`az vm start`) o su IP actual no está en `ips_permitidas`. |
-| Error CSRF al ingresar a DefectDojo | Entró por una URL distinta de `https://<ip>`. |
+| SonarQube no abre | La VM está apagada (`az vm start`) o su IP actual no está en `ips_permitidas`. |
+| El stage de SonarQube dice «Sin SONAR_URL o SONAR_TOKEN» | Falta copiar el token del equipo a `sonar_tokens` y volver a aplicar. |
 | Terraform falla en `azuredevops_group_membership` | En organizaciones en español el grupo puede llamarse distinto: ajuste `grupo_colaboradores`. |

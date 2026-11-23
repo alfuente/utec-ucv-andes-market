@@ -17,8 +17,6 @@ jobs:
       chmod 777 "$RES"
       docker run --rm -v "$RES:/zap/wrk:rw" "$IMG_ZAP" zap-baseline.py -t "${{ parameters.url }}" -x zap.xml -J zap.json -r zap.html -I
     displayName: ZAP baseline (pasivo, sin autenticación)
-  - template: ../comun/defectdojo.yml
-    parameters: { scanType: ZAP Scan, archivo: $(RES)/zap.xml, titulo: ZAP baseline }
   - bash: python3 "$KIT/scripts/gate.py" zap "$RES/zap.json"
     displayName: Quality gate · DAST
   - publish: $(RES)

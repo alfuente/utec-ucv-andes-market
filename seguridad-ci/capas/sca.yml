@@ -23,8 +23,6 @@ jobs:
       mkdir -p "$RES/sarif"
       docker run --rm -v "$RES:/res" "$IMG_TRIVY" convert --format sarif --output /res/sarif/trivy-dependencias.sarif /res/trivy-dependencias.json || true
     displayName: Trivy fs + SBOM
-  - template: ../comun/defectdojo.yml
-    parameters: { scanType: Trivy Scan, archivo: $(RES)/trivy-dependencias.json, titulo: Trivy dependencias }
   - bash: python3 "$KIT/scripts/gate.py" trivy "$RES/trivy-dependencias.json"
     displayName: Quality gate · dependencias
   - publish: $(RES)

@@ -1,14 +1,14 @@
 # Andes Market · pipeline de seguridad por capas (curso DevSecOps UCV 2026)
 # (c) Alejandro Fuentes de la Hoz
 #
-# Cada stage es una capa del modelo del queso suizo y todas suben sus hallazgos a DefectDojo:
+# Cada stage es una capa del modelo del queso suizo; los reportes quedan como artefacto de la ejecución:
 #   1 Secretos · 2 SAST · 3 Dependencias (SCA + SBOM) · 4 Contenedores · 5 Kubernetes · 6 IaC (introducción)
 #   7 DAST · 8 Despliegue con aprobación a un clúster Kubernetes efímero (kind) + Trivy k8s
 #
 # QUALITY GATE: cada capa evalúa sus hallazgos críticos y altos con pipelines/scripts/gate.py.
 #   - En observación (por defecto): el pipeline sigue y advierte cuántos hallazgos habrían bloqueado.
 #   - Activo: el pipeline se rompe. Se activa con el parámetro bloquear = true (demo) o, para todas las
-#     parejas, con GATE_ACTIVO = true en el grupo de variables "defectdojo" (Terraform: gate_activo = true).
+#     parejas, con GATE_ACTIVO = true en el grupo de variables "sonarqube" (Terraform: gate_activo = true).
 #     Con la política de rama, un PR con críticos o altos ya no puede integrarse a main.
 #
 # Requisitos del agente: Linux con Docker. Sirven el agente propio que instala lab/terraform o lab/agente, y el
@@ -40,7 +40,7 @@ pool:
   name: Andes-Lab
 
 variables:
-- group: defectdojo
+- group: sonarqube     # GATE_ACTIVO (y SONAR_URL, SONAR_TOKEN, SONAR_PROYECTO para el kit seguridad-ci)
 - name: RES
   value: $(Build.ArtifactStagingDirectory)/resultados
 # Versiones fijadas (no use :latest: es justamente uno de los hallazgos de Andes Market).
@@ -83,8 +83,6 @@ stages:
             git /repo --redact --report-format "$formato" --report-path "/res/gitleaks.$formato" --exit-code 0
         done
       displayName: Gitleaks (valores redactados)
-    - template: plantillas/defectdojo.yml
-      parameters: { scanType: Gitleaks Scan, archivo: $(RES)/gitleaks.json, titulo: Gitleaks }
     - bash: python3 pipelines/scripts/gate.py gitleaks "$RES/gitleaks.json"
       displayName: Quality gate · secretos
     - publish: $(RES)
@@ -109,8 +107,6 @@ stages:
           --json-output /res/semgrep.json --sarif-output /res/semgrep.sarif
         cp "$RES/semgrep.sarif" "$(Build.ArtifactStagingDirectory)/sarif/" || true
       displayName: Semgrep
-    - template: plantillas/defectdojo.yml
-      parameters: { scanType: Semgrep JSON Report, archivo: $(RES)/semgrep.json, titulo: Semgrep }
     - bash: python3 pipelines/scripts/gate.py semgrep "$RES/semgrep.json"
       displayName: Quality gate · SAST
     # La pestaña "Scans" (extensión SARIF SAST Scans Tab de Microsoft DevLabs) lee el artefacto CodeAnalysisLogs
@@ -156,8 +152,6 @@ stages:
         docker run --rm -v "$(Build.SourcesDirectory):/src:ro" -v "$RES:/res" "$IMG_TRIVY" \
           fs /src --scanners vuln --format json --output /res/trivy-dependencias.json
       displayName: Trivy fs + SBOM CycloneDX
-    - template: plantillas/defectdojo.yml
-      parameters: { scanType: Trivy Scan, archivo: $(RES)/trivy-dependencias.json, titulo: Trivy dependencias }
     - bash: python3 pipelines/scripts/gate.py trivy "$RES/trivy-dependencias.json"
       displayName: Quality gate · dependencias
     - publish: $(RES)
@@ -184,17 +178,12 @@ stages:
         docker run --rm -v "$(Build.SourcesDirectory):/src:ro" -v "$RES:/res" "$IMG_TRIVY" \
           config /src/src --format json --output /res/trivy-dockerfiles.json
       displayName: Hadolint y Trivy config sobre los Dockerfiles
-    - template: plantillas/defectdojo.yml
-      parameters: { scanType: Hadolint Dockerfile check, archivo: $(RES)/hadolint.json, titulo: Hadolint }
-    - template: plantillas/defectdojo.yml
-      parameters: { scanType: Trivy Scan, archivo: $(RES)/trivy-dockerfiles.json, titulo: Trivy Dockerfiles }
     - bash: docker compose -p andes build
       displayName: Construir las 8 imágenes
     - bash: |
         for svc in web gateway identity catalog orders payments documents notifications; do
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$RES:/res" "$IMG_TRIVY" \
             image --format json --output "/res/trivy-imagen-$svc.json" "andes-$svc"
-          pipelines/scripts/subir-defectdojo.sh "Trivy Scan" "$RES/trivy-imagen-$svc.json" "Trivy imagen $svc"
         done
         # Un solo reporte combinado para el gate
         python3 - "$RES" <<'PY'
@@ -204,11 +193,7 @@ stages:
             res["Results"] += json.load(open(f)).get("Results", []) or []
         json.dump(res, open(sys.argv[1] + "/trivy-imagenes.json", "w"))
         PY
-      displayName: Trivy image (8 imágenes) y carga a DefectDojo
-      env:
-        DD_URL: $(DD_URL)
-        DD_TOKEN: $(DD_TOKEN)
-        DD_PRODUCTO: $(DD_PRODUCTO)
+      displayName: Trivy image (8 imágenes)
     - bash: |
         python3 pipelines/scripts/gate.py hadolint "$RES/hadolint.json"; a=$?
         python3 pipelines/scripts/gate.py trivy-config "$RES/trivy-dockerfiles.json"; b=$?
@@ -241,10 +226,6 @@ stages:
         docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$(Build.SourcesDirectory):/src:ro" -v "$RES:/res" "$IMG_KUBESCAPE" \
           scan framework nsa,mitre /src/deploy/k8s --format json --output /res/kubescape.json || true
       displayName: Kubescape (marcos NSA y MITRE)
-    - template: plantillas/defectdojo.yml
-      parameters: { scanType: Trivy Scan, archivo: $(RES)/trivy-k8s.json, titulo: Trivy Kubernetes }
-    - template: plantillas/defectdojo.yml
-      parameters: { scanType: Kubescape JSON Importer, archivo: $(RES)/kubescape.json, titulo: Kubescape }
     - bash: python3 pipelines/scripts/gate.py trivy-config "$RES/trivy-k8s.json"
       displayName: Quality gate · Kubernetes
     - publish: $(RES)
@@ -265,8 +246,6 @@ stages:
           -d deploy/infra -f pipelines/original/azure-pipelines.yml --framework bicep azure_pipelines \
           -o cli -o json --output-file-path /res --soft-fail --compact
       displayName: Checkov (informativo)
-    - template: plantillas/defectdojo.yml
-      parameters: { scanType: Checkov Scan, archivo: $(RES)/results_json.json, titulo: Checkov IaC }
     - publish: $(RES)
       artifact: iac
       condition: succeededOrFailed()
@@ -298,8 +277,6 @@ stages:
         docker run --rm --network andes_default -v "$RES:/zap/wrk:rw" "$IMG_ZAP" \
           zap-baseline.py -t http://web:8080 -x zap.xml -J zap.json -r zap.html -I
       displayName: ZAP baseline (sin autenticación)
-    - template: plantillas/defectdojo.yml
-      parameters: { scanType: ZAP Scan, archivo: $(RES)/zap.xml, titulo: ZAP baseline }
     - bash: docker compose -p andes down -v --remove-orphans
       displayName: Destruir el ambiente efímero
       condition: always()

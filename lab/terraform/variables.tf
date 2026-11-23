@@ -59,7 +59,7 @@ variable "gate_activo" {
 
 # ------------------------------------------------------------------ VM del laboratorio en Azure
 variable "crear_vm" {
-  description = "true: crea en Azure la VM con DefectDojo y el agente ya instalados. false: usa una máquina propia (scripts de lab/)."
+  description = "true: crea en Azure la VM con SonarQube y el agente ya instalados. false: usa una máquina propia (scripts de lab/)."
   type        = bool
   default     = true
 }
@@ -71,7 +71,7 @@ variable "ubicacion" {
 }
 
 variable "tamano_vm" {
-  description = "Tamaño de la VM: 4 vCPU y 16 GB alcanzan para DefectDojo, el agente y Andes Market completo."
+  description = "Tamaño de la VM: 4 vCPU y 16 GB alcanzan para SonarQube, el agente y Andes Market completo."
   type        = string
   default     = "Standard_B4as_v2"
 }
@@ -83,7 +83,7 @@ variable "ssh_clave_publica" {
 }
 
 variable "ips_permitidas" {
-  description = "IPs o rangos (CIDR) que pueden entrar por SSH y abrir DefectDojo: la suya y la de la red del cliente."
+  description = "IPs o rangos (CIDR) que pueden entrar por SSH y abrir SonarQube: la suya y la de la red del cliente."
   type        = list(string)
   default     = []
 }
@@ -101,12 +101,6 @@ variable "apagado_diario" {
   default     = "2300"
 }
 
-variable "defectdojo_version" {
-  description = "Release de DefectDojo (tag de GitHub)."
-  type        = string
-  default     = "3.4.201"
-}
-
 variable "agente_version" {
   description = "Versión del agente de Azure Pipelines (ver Organization settings → Agent pools → New agent)."
   type        = string
@@ -114,15 +108,16 @@ variable "agente_version" {
 }
 
 # ------------------------------------------------------------------ Si NO se crea la VM
-variable "defectdojo_url" {
-  description = "Solo con crear_vm = false: URL de DefectDojo alcanzable desde los agentes."
+variable "sonar_url" {
+  description = "Solo con crear_vm = false: URL de SonarQube alcanzable desde los agentes (con el agente en Docker: http://host.docker.internal:9000)."
   type        = string
-  default     = ""
+  default     = "http://host.docker.internal:9000"
 }
 
-variable "defectdojo_token" {
-  description = "Solo con crear_vm = false: API key v2 de DefectDojo."
-  type        = string
-  default     = ""
+# ------------------------------------------------------------------ SonarQube (con o sin VM)
+variable "sonar_tokens" {
+  description = "Token de análisis de SonarQube por proyecto (proyecto → token). Los genera lab/sonarqube/levantar-sonarqube; en la VM quedan en /opt/lab/sonarqube-tokens.txt."
+  type        = map(string)
+  default     = {}
   sensitive   = true
 }

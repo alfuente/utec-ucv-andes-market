@@ -17,8 +17,6 @@ jobs:
         semgrep scan ${{ parameters.reglas }} --metrics off --json-output /res/semgrep.json --sarif-output /res/semgrep.sarif
       mkdir -p "$RES/sarif" && cp "$RES/semgrep.sarif" "$RES/sarif/semgrep.sarif" || true
     displayName: Semgrep
-  - template: ../comun/defectdojo.yml
-    parameters: { scanType: Semgrep JSON Report, archivo: $(RES)/semgrep.json, titulo: Semgrep }
   - bash: python3 "$KIT/scripts/gate.py" semgrep "$RES/semgrep.json"
     displayName: Quality gate · SAST
   - publish: $(RES)

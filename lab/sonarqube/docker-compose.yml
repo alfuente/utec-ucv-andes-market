@@ -1,4 +1,4 @@
-# SonarQube Community Build para el laboratorio (sesiones 5 y 6). Reemplaza a DefectDojo como lugar central
+# SonarQube Community Build para el laboratorio: lugar central
 # de resultados: SonarQube analiza el repo y además importa los SARIF de las demás herramientas.
 #   Levantar:  .\lab\sonarqube\levantar-sonarqube.ps1   (Linux: levantar-sonarqube.sh)  →  http://localhost:9000
 #   Detener:   docker compose -f lab\sonarqube\docker-compose.yml down     (los datos quedan en los volúmenes)

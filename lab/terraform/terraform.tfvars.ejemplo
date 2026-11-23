@@ -14,7 +14,7 @@ proyectos = {
   # ... hasta la pareja 7
 }
 
-# --- VM del laboratorio en Azure (DefectDojo + agente)
+# --- VM del laboratorio en Azure (SonarQube + agente)
 crear_vm          = true
 ubicacion         = "eastus2"
 ssh_clave_publica = "ssh-ed25519 AAAA... docente"

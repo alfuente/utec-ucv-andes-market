@@ -130,7 +130,7 @@ responsable o sin fecha no se acepta en el PR.
    ```
 
 2. *Repos → Branches → main → Branch policies → Build validation → +*: su pipeline de seguridad, *Policy
-   requirement: **Required***. En el grupo de variables `defectdojo` (o al ejecutar), active el gate:
+   requirement: **Required***. En el grupo de variables `sonarqube` (o al ejecutar), active el gate:
    `GATE_ACTIVO = true`.
 3. Abra un PR desde una rama que **vuelva** a poner `ip_publicacion = "0.0.0.0"`: el paso *Quality gate · IaC* falla
    y el PR no se puede completar.

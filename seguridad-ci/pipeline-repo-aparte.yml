@@ -41,8 +41,7 @@ pool:
   name: Andes-Lab                      # PERSONALICE
 
 variables:
-- group: defectdojo
-- group: sonarqube     # SONAR_URL, SONAR_TOKEN (secreta), SONAR_PROYECTO (sesión 5: reemplaza a DefectDojo)
+- group: sonarqube     # SONAR_URL, SONAR_TOKEN (secreta), SONAR_PROYECTO y GATE_ACTIVO
 - name: CODIGO
   value: $(Agent.BuildDirectory)/s/codigo
 - name: KIT

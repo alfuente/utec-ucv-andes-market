@@ -40,8 +40,7 @@ pool:
                        # (SonarQube tiene que ser alcanzable desde el agente; si no, quedan los artefactos)
 
 variables:
-- group: defectdojo    # DD_URL, DD_TOKEN (secreta), DD_PRODUCTO = nombre del módulo, GATE_ACTIVO
-- group: sonarqube     # SONAR_URL, SONAR_TOKEN (secreta), SONAR_PROYECTO (sesión 5: reemplaza a DefectDojo)
+- group: sonarqube     # SONAR_URL, SONAR_TOKEN (secreta), SONAR_PROYECTO y GATE_ACTIVO
 - name: CODIGO         # código que se revisa
   value: $(Build.SourcesDirectory)
 - name: KIT            # carpeta del kit (scripts)

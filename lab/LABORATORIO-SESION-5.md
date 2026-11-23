@@ -2,7 +2,7 @@
 
 (c) Alejandro Fuentes de la Hoz · Curso DevSecOps UCV 2026 · lunes 23 de noviembre · 17:00 a 19:00 (Lima)
 
-Desde hoy los resultados de todas las herramientas se revisan en **SonarQube**, que reemplaza a DefectDojo.
+Desde hoy los resultados de todas las herramientas se revisan en **SonarQube**.
 SonarQube hace dos trabajos a la vez:
 
 1. **Analiza** el repositorio con sus propias reglas, también para Dockerfiles, manifiestos de Kubernetes,
@@ -25,8 +25,9 @@ SonarQube hace dos trabajos a la vez:
 
 - Todos los comandos son de **PowerShell**, en Windows con **Docker Desktop** abierto, desde la **raíz del
   repositorio** (la carpeta que contiene `docker-compose.yml`).
-- Traiga los cambios: `git pull` en `main`. Son nuevos `lab\sonarqube\`, `iac\`, `seguridad-ci\capas\sonarqube.yml`,
-  `seguridad-ci\capas\iac.yml` y los scripts de `seguridad-ci\scripts\`.
+- Su repo tiene que estar en la **versión 2** del código (SonarQube, sin DefectDojo). Si no lo está, siga
+  `lab\LABORATORIO-ALUMNOS.md`: descarga del zip y `lab\actualizar-repo.ps1`, que deja su repo al día sin cambiar el
+  nombre de su pipeline.
 - Si PowerShell no deja ejecutar los scripts `.ps1`, habilítelos solo para esta ventana:
   `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`.
 - Necesita unos **8 GB de RAM libres** para SonarQube y kind a la vez. Con poca memoria, apague SonarQube después
@@ -71,6 +72,7 @@ Si trabaja sobre su módulo, pase el nombre del proyecto: `.\lab\sonarqube\levan
 | `SONAR_URL` | `http://host.docker.internal:9000` con el agente en Docker de su computador · la URL que entregue el docente con un agente compartido |
 | `SONAR_PROYECTO` | `andes-market` (o el nombre de su módulo) |
 | `SONAR_TOKEN` | el token del paso 0.1, **marcado como secreto** (candado) |
+| `GATE_ACTIVO` | `false` (el interruptor del quality gate) |
 
 Recree el contenedor del agente para que tome la variable nueva `SONAR_RED`:
 
@@ -78,7 +80,7 @@ Recree el contenedor del agente para que tome la variable nueva `SONAR_RED`:
 docker compose -f lab\agente-docker\docker-compose.yml up -d
 ```
 
-**DefectDojo:** en el grupo `defectdojo`, deje `DD_URL` vacía. El pipeline omite la carga y no falla.
+Si todavía tiene el grupo `defectdojo` de la sesión 4, puede borrarlo: el pipeline ya no lo usa.
 
 ### 0.3 Qué cambió en el pipeline (lectura)
 
@@ -89,8 +91,8 @@ Abra `seguridad-ci\ejemplo-andes-market.yml` (o su `seguridad-ci\pipeline.yml`) 
 - `seguridad-ci\scripts\sarif-a-sonar.py`, que ajusta las rutas de los SARIF para que SonarQube los acepte.
 - `seguridad-ci\scripts\sonar-gate.py`, que consulta el quality gate con la misma lógica de observación o bloqueo.
 
-Si su pipeline salió del kit antes de hoy, copie de nuevo la carpeta `seguridad-ci\` completa a su repo, en una
-rama, y haga el PR.
+Si su pipeline salió del kit antes de hoy, no copie archivos encima: use `lab\actualizar-repo.ps1 -Modo kit` (o
+`-Modo completo` en Andes Market), como explica `lab\LABORATORIO-ALUMNOS.md`.
 
 ---
 

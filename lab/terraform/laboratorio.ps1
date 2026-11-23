@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Prepara, aplica y administra el laboratorio con Terraform (PowerShell 7 en Windows, macOS o Linux, o Azure Cloud Shell).
   Versión bash equivalente: laboratorio.sh
@@ -10,14 +10,14 @@
     .\laboratorio.ps1 aplicar       terraform init + apply (crea o actualiza todo)
     .\laboratorio.ps1 gates-on      sesión 5: críticos y altos rompen el pipeline de todas las parejas
     .\laboratorio.ps1 gates-off     vuelve el quality gate a modo observación
-    .\laboratorio.ps1 salidas       URL de DefectDojo, clave de admin, SSH y comandos de encendido
+    .\laboratorio.ps1 salidas       URL de SonarQube, dónde están los tokens, SSH y comandos de encendido
     .\laboratorio.ps1 destruir      borra todo al terminar el curso
 
   Secretos (si no están definidos, el script los pide sin mostrarlos en pantalla):
     $env:AZDO_ORG_SERVICE_URL        https://dev.azure.com/<organizacion>
     $env:AZDO_PERSONAL_ACCESS_TOKEN  PAT de Terraform (alcance completo, vigencia corta)
     $env:TF_VAR_agente_pat           PAT del agente (solo con crear_vm = true)
-    $env:TF_VAR_defectdojo_token     API key v2 de DefectDojo (solo con crear_vm = false)
+    $env:TF_VAR_sonar_tokens         tokens de SonarQube por proyecto, en HCL: {"andes-demo"="sqp_..."} (opcional)
     $env:TF_VAR_repo_fuente_token    token de lectura del repositorio fuente (vacío si es público)
 
   Si Windows bloquea la ejecución:  Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
@@ -71,8 +71,8 @@ function Test-Laboratorio {
     Read-Variable AZDO_ORG_SERVICE_URL 'URL de la organización (https://dev.azure.com/<organizacion>)'
     Read-Variable AZDO_PERSONAL_ACCESS_TOKEN 'PAT de Terraform' -Secreto
     if (Select-String -Path terraform.tfvars -Pattern '^\s*crear_vm\s*=\s*false' -Quiet) {
-        Write-Host 'Modo local (crear_vm = false): no se crea nada en Azure; DefectDojo y el agente corren en su equipo.'
-        Read-Variable TF_VAR_defectdojo_token 'API key v2 de su DefectDojo local' -Secreto
+        Write-Host 'Modo local (crear_vm = false): no se crea nada en Azure; SonarQube y el agente corren en su equipo.'
+        Write-Host 'Levante SonarQube con ..\sonarqube\levantar-sonarqube.ps1 <proyecto> y pase los tokens en TF_VAR_sonar_tokens.'
     } else {
         if (Select-String -Path terraform.tfvars -Pattern 'AAAA\.\.\.' -Quiet) { throw 'Falta ssh_clave_publica en terraform.tfvars.' }
         Read-Variable TF_VAR_agente_pat 'PAT del agente (Agent Pools: Read & manage)' -Secreto
@@ -96,13 +96,10 @@ function Set-Gate([string]$Valor) {
 switch ($Accion) {
     'verificar' { Test-Laboratorio }
     'aplicar'   { Test-Laboratorio; Invoke-Terraform init -upgrade -input=false; Invoke-Terraform apply }
-    'gates-on'  { Test-Laboratorio; Set-Gate 'true';  Invoke-Terraform apply '-target=azuredevops_variable_group.defectdojo' }
-    'gates-off' { Test-Laboratorio; Set-Gate 'false'; Invoke-Terraform apply '-target=azuredevops_variable_group.defectdojo' }
+    'gates-on'  { Test-Laboratorio; Set-Gate 'true';  Invoke-Terraform apply '-target=azuredevops_variable_group.sonarqube' }
+    'gates-off' { Test-Laboratorio; Set-Gate 'false'; Invoke-Terraform apply '-target=azuredevops_variable_group.sonarqube' }
     'salidas' {
         Invoke-Terraform output
-        Write-Host "`nClave de admin de DefectDojo:"
-        terraform output -raw defectdojo_clave_admin 2>$null
-        if ($LASTEXITCODE -ne 0) { Write-Host '(no aplica: crear_vm = false)' } else { Write-Host '' }
     }
     'destruir'  { Test-Laboratorio; Invoke-Terraform destroy }
     default     { Get-Help $PSCommandPath -Detailed }

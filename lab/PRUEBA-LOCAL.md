@@ -2,7 +2,7 @@
 
 (c) Alejandro Fuentes de la Hoz · Curso DevSecOps UCV 2026
 
-Con esta guía, Andes Market, las 8 capas del pipeline, DefectDojo y Kubernetes (kind) corren en su equipo. Lo único
+Con esta guía, Andes Market, las 8 capas del pipeline, SonarQube y Kubernetes (kind) corren en su equipo. Lo único
 que vive en la nube es la organización de Azure DevOps, y con su plan gratuito no genera cobros.
 
 ## 1. Qué necesita Azure y qué no
@@ -10,7 +10,7 @@ que vive en la nube es la organización de Azure DevOps, y con su plan gratuito 
 | Componente | Dónde corre en esta guía | Costo |
 |---|---|---|
 | Código de Andes Market, SQL Server, Azurite (Storage local) | Docker en su equipo (`docker-compose.yml`) | 0 |
-| DefectDojo | Docker en su equipo, puerto 8800 | 0 |
+| SonarQube Community Build | Docker en su equipo, puerto 9000 | 0 |
 | Agente de Azure Pipelines | Su equipo (en WSL2 si usa Windows) | 0: incluye 1 trabajo paralelo propio con minutos ilimitados |
 | Pipeline de seguridad (8 capas) | Lo orquesta Azure DevOps y lo ejecuta su agente | 0 |
 | Kubernetes (en lugar de AKS) | kind en Docker, en su equipo | 0 |
@@ -40,8 +40,8 @@ después del quinto (USD 6 por usuario al mes).
 - git, Terraform 1.6 o superior y Azure CLI (en Windows: `winget install Hashicorp.Terraform` y
   `winget install Microsoft.AzureCLI`).
 
-En Windows, haga todo desde la terminal de **Ubuntu (WSL)** con los scripts `.sh`: así el agente, DefectDojo y
-Docker comparten `localhost`. Los `.ps1` son la alternativa si prefiere PowerShell.
+En Windows, use **PowerShell** con los scripts `.ps1` y el agente en Docker (`lab\agente-docker`). Desde ese
+agente, SonarQube se alcanza en `http://host.docker.internal:9000`.
 
 ## 3. Paso a paso
 
@@ -49,23 +49,23 @@ Docker comparten `localhost`. Los `.ps1` son la alternativa si prefiere PowerShe
 
 Confirma que Docker, las herramientas y Andes Market funcionan antes de tocar la nube.
 
-```bash
-git clone <su repo>/andes-market.git && cd andes-market
+```powershell
+git clone <su repo>/andes-market.git; cd andes-market
 docker compose up -d --build          # tienda en http://localhost:8080
 docker compose down
-lab/ensayo-local.sh --sin-dast        # o .\lab\ensayo-local.ps1 -SinDast
+.\lab\ensayo-local.ps1 -SinDast
 ```
 
 Deja los reportes en `.resultados-ensayo/`. La primera vez descarga varios GB de imágenes.
 
-### Paso 1 · DefectDojo local (10 min)
+### Paso 1 · SonarQube local (15 min)
 
-```bash
-lab/defectdojo/levantar-defectdojo.sh # o .\lab\defectdojo\levantar-defectdojo.ps1
+```powershell
+.\lab\sonarqube\levantar-sonarqube.ps1 andes-demo
 ```
 
-Abra http://localhost:8800, entre como admin con la clave que muestra el script y copie la API key v2
-(menú de usuario → API v2 Key).
+Abre http://localhost:9000, crea el proyecto `andes-demo` con el quality gate *Andes-Seguridad* y muestra un token
+que solo sirve para ese proyecto. Guárdelo para el paso 4.
 
 ### Paso 2 · Repositorio fuente (5 min)
 
@@ -80,23 +80,24 @@ privado, cree un token de solo lectura.
 
 ### Paso 4 · Terraform en modo local (10 min)
 
-```bash
-cd lab/terraform
-cp terraform.tfvars.local.ejemplo terraform.tfvars   # complete usuario, repo y correo
-./laboratorio.sh aplicar                            # o .\laboratorio.ps1 aplicar
+```powershell
+cd lab\terraform
+Copy-Item terraform.tfvars.local.ejemplo terraform.tfvars   # complete usuario, repo y correo
+$env:TF_VAR_sonar_tokens = '{"andes-demo"="<token del paso 1>"}'
+.\laboratorio.ps1 aplicar
 ```
 
-Con `crear_vm = false` el script pide la API key de DefectDojo en lugar del PAT del agente. Terraform crea en
-Azure DevOps el proyecto `andes-demo`: repositorio importado, pipeline `andes-seguridad`, grupo de variables con
-la URL y la API key de DefectDojo, environment con aprobación y políticas de rama. **No crea nada en la suscripción
+Terraform crea en Azure DevOps el proyecto `andes-demo`: repositorio importado, pipeline `andes-seguridad`, grupo
+de variables `sonarqube` (URL, proyecto, token como secreto y `GATE_ACTIVO`), environment con aprobación y políticas
+de rama. **No crea nada en la suscripción
 de Azure.** El ejemplo local no agrega miembros, así que no se asigna ninguna licencia.
 
 ### Paso 5 · Agente en su equipo (10 min)
 
-Windows, desde PowerShell (el script instala el agente Linux dentro de WSL2):
+Windows, desde PowerShell, con el agente en Docker (recomendado; pide la URL de la organización y el PAT):
 ```powershell
-$env:AZP_URL = 'https://dev.azure.com/<organizacion>'
-.\lab\agente\instalar-agente.ps1
+.\lab\agente-docker\preparar-imagenes.ps1
+.\lab\agente-docker\levantar-agente.ps1
 ```
 Linux, o desde la terminal de Ubuntu en WSL:
 ```bash
@@ -112,7 +113,7 @@ Verifique que el agente aparezca «Online» en el pool **Andes-Lab**.
 Pipelines → andes-seguridad → Run. Mientras corre, el equipo debe quedar encendido y con WSL abierto. Al aprobar
 el environment, el stage de despliegue crea un clúster kind efímero y corre `trivy k8s`.
 
-Revise en DefectDojo el producto `andes-demo` con un test por herramienta.
+Revise en SonarQube el proyecto `andes-demo`: issues propios y externos (de cada herramienta) y el quality gate.
 
 ## 4. Plan para la sesión 1 (miércoles)
 
@@ -120,17 +121,17 @@ Revise en DefectDojo el producto `andes-demo` con un test por herramienta.
 |---|---|
 | Lunes | Pasos 0 a 3 |
 | Martes | Pasos 4 a 6. Ejecución completa del pipeline la noche anterior: es la que se muestra en clase |
-| Miércoles, antes de clase | Encender Docker y DefectDojo (`docker compose up -d` en la carpeta de DefectDojo), revisar que el agente esté Online |
-| Miércoles, 17:50 | Mostrar la ejecución ya terminada: 8 capas, avisos del gate en observación, artefactos y DefectDojo |
+| Miércoles, antes de clase | Encender Docker y SonarQube (`docker compose up -d` en `lab\sonarqube`), revisar que el agente esté Online |
+| Miércoles, 17:50 | Mostrar la ejecución ya terminada: 8 capas, avisos del gate en observación, artefactos y SonarQube |
 
-Plan B si falla la red o Azure DevOps: los reportes de `.resultados-ensayo/` y DefectDojo local muestran lo mismo.
+Plan B si falla la red o Azure DevOps: los reportes de `.resultados-ensayo/` muestran lo mismo.
 
 ## 5. Problemas frecuentes en local
 
 | Síntoma | Causa probable |
 |---|---|
 | El pipeline queda «Waiting for an available agent» | El agente está apagado, WSL se cerró o el equipo entró en suspensión |
-| La subida a DefectDojo falla | DefectDojo no está levantado, o el agente no lo ve en `localhost:8800` (en Windows, levante DefectDojo desde Ubuntu/WSL) |
+| El stage de SonarQube no llega al servidor | SonarQube no está levantado, o `SONAR_URL` no es alcanzable desde el agente (con el agente en Docker: `http://host.docker.internal:9000`) |
 | SQL Server se reinicia | Poca memoria para Docker: suba la memoria de WSL o de Docker Desktop |
 | El puerto 8080 está ocupado | Andes Market sigue arriba con compose; `docker compose -p andes down` antes del stage DAST o del port-forward de kind |
 | Equipo lento durante el pipeline | Normal en la primera ejecución; desde la segunda, las imágenes ya están en caché |

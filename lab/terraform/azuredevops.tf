@@ -1,6 +1,6 @@
 # Andes Market · laboratorio del curso DevSecOps UCV 2026 en Azure DevOps, como código (parte Azure DevOps).
 # (c) Alejandro Fuentes de la Hoz. Crea por cada proyecto: repositorio importado, grupo de variables de
-# DefectDojo, pipeline de seguridad, pipeline original (deshabilitado, para revisar), environment con
+# SonarQube, pipeline de seguridad, pipeline original (deshabilitado, para revisar), environment con
 # aprobación y políticas de rama (PR con revisor + validación con el pipeline de seguridad).
 
 locals {
@@ -61,28 +61,36 @@ resource "azuredevops_git_repository" "andes" {
   }
 }
 
-resource "azuredevops_variable_group" "defectdojo" {
+# El grupo se llamaba «defectdojo»: «moved» evita que Terraform lo borre y lo cree de nuevo.
+moved {
+  from = azuredevops_variable_group.defectdojo
+  to   = azuredevops_variable_group.sonarqube
+}
+
+resource "azuredevops_variable_group" "sonarqube" {
   for_each     = var.proyectos
   project_id   = azuredevops_project.p[each.key].id
-  name         = "defectdojo"
-  description  = "Conexión del pipeline con DefectDojo"
+  name         = "sonarqube"
+  description  = "Conexión del pipeline con SonarQube y estado del quality gate"
   allow_access = true
 
   variable {
-    name  = "DD_URL"
-    value = var.crear_vm ? "http://localhost:8800" : var.defectdojo_url # el agente corre en la misma VM
+    name  = "SONAR_URL"
+    value = var.crear_vm ? "http://localhost:9000" : var.sonar_url # el agente corre en la misma VM
+  }
+  variable {
+    name  = "SONAR_PROYECTO"
+    value = each.key
   }
   variable {
     name  = "GATE_ACTIVO"
     value = var.gate_activo ? "true" : "false"
   }
   variable {
-    name  = "DD_PRODUCTO"
-    value = each.key
-  }
-  variable {
-    name         = "DD_TOKEN"
-    secret_value = var.crear_vm ? random_id.dd_token[0].hex : var.defectdojo_token
+    # Los tokens los genera SonarQube: en la VM quedan en /opt/lab/sonarqube-tokens.txt. Cópielos a
+    # sonar_tokens (TF_VAR_sonar_tokens) y vuelva a aplicar.
+    name         = "SONAR_TOKEN"
+    secret_value = lookup(var.sonar_tokens, each.key, "pendiente")
     is_secret    = true
   }
 }
@@ -98,7 +106,7 @@ resource "azuredevops_build_definition" "seguridad" {
   project_id      = azuredevops_project.p[each.key].id
   name            = "andes-seguridad"
   path            = "\\Curso"
-  variable_groups = [azuredevops_variable_group.defectdojo[each.key].id]
+  variable_groups = [azuredevops_variable_group.sonarqube[each.key].id]
 
   ci_trigger {
     use_yaml = true
@@ -163,7 +171,7 @@ resource "azuredevops_check_approval" "lab" {
   target_resource_type  = "environment"
   requester_can_approve = false
   approvers             = [one(data.azuredevops_users.aprobador.users).id]
-  instructions          = "Revise los hallazgos en DefectDojo antes de aprobar el despliegue."
+  instructions          = "Revise los hallazgos y el quality gate en SonarQube antes de aprobar el despliegue."
   timeout               = 1440
 }
 

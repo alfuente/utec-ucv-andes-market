@@ -1,4 +1,4 @@
-# Capa SonarQube · lugar central de resultados (reemplaza a DefectDojo desde la sesión 5).
+# Capa SonarQube · lugar central de resultados: análisis propio de SonarQube e importación de los SARIF de las demás capas.
 #   1. SonarQube analiza el repo con sus propias reglas: Docker, Kubernetes, Terraform, Bicep/ARM y otros lenguajes.
 #   2. Importa los SARIF que dejaron las demás capas de esta ejecución (Hadolint, Trivy, Kubescape, Checkov,
 #      Gitleaks, Semgrep) con sonar.sarifReportPaths.
