@@ -1,6 +1,7 @@
 # Laboratorio de la sesión 9 · respuesta ante incidentes
 
-**Lunes 7 de diciembre (por confirmar) · 17:00 a 19:00 (Lima)** · Tema 14
+**Viernes 11 de diciembre (por confirmar) · 15:00 a 16:55 (Lima)** · Tema 14 · primer bloque de la clase larga
+(la sesión 10 sigue a las 17:05, después de una pausa de 10 minutos)
 
 Lunes 7 de diciembre, 08:55. La guardia de turno encuentra una alerta del domingo de madrugada: el servicio
 `notifications` de **producción** está llamando a la IP de metadatos de Azure y a un dominio desconocido. Ustedes son
@@ -24,7 +25,7 @@ Fases según **NIST SP 800-61 Rev. 3** (2025), que ordena la respuesta con las f
 
 ---
 
-## 0 · Tarea previa (antes de la clase, 5 min)
+## 0 · Tarea previa (antes del viernes, 5 min)
 
 1. `git pull` en su copia del repositorio.
 2. En Azure DevOps: *User settings → Personal access tokens → New Token*.
@@ -168,10 +169,11 @@ ser **automática**, no una política escrita.
 3. Enlace a la página de post-mortem en la Wiki.
 4. Enlaces a los tres work items en Boards.
 
-## Después de la clase
+## En la pausa, antes de la sesión 10
 
-Vuelva a habilitar el pipeline `seguridad` (lo necesita para la sesión 10) y cree un PAT nuevo solo si de verdad lo
-usa, con el alcance mínimo y vencimiento corto.
+- Vuelva a habilitar el pipeline `seguridad`: la demo de la sesión 10 muestra sus ejecuciones.
+- Si en E2 reemplazó `SONAR_TOKEN` por un valor ficticio, ponga de nuevo un token válido.
+- Cree un PAT nuevo solo si de verdad lo usa, con el alcance mínimo y vencimiento corto.
 
 ## Problemas frecuentes
 

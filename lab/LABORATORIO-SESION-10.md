@@ -1,21 +1,24 @@
 # Laboratorio de la sesión 10 · taller final: su pipeline seguro
 
-**Viernes 11 de diciembre (por confirmar) · 15:00 a 17:00 (Lima)** · Tema 15
+**Viernes 11 de diciembre (por confirmar) · 17:05 a 19:00 (Lima)** · Tema 15 · segundo bloque de la clase larga
+(empieza después de la sesión 9 y una pausa de 10 minutos)
 
 La última sesión es de ustedes: cada participante muestra **en 4 minutos** el pipeline seguro de su proyecto (o de
 Andes Market), qué encontró y qué va a hacer con eso. El trabajo de consolidación se hace **antes** de la clase.
 
 | Hora | Bloque |
 |---|---|
-| 15:00 | Apertura y orden de presentación |
-| 15:05 | Clínica: dudas de último momento (10 min) |
-| 15:15 | Demos: 4 minutos + 1 de comentarios por participante |
-| 16:35 | Síntesis del curso y hoja de ruta |
-| 16:50 | Encuesta y cierre |
+| 17:05 | Apertura y orden de presentación |
+| 17:10 | Clínica: dudas de último momento (5 min) |
+| 17:15 | Demos: 4 minutos + 1 de comentarios por participante |
+| 18:35 | Síntesis del curso y hoja de ruta |
+| 18:50 | Encuesta y cierre |
 
 ---
 
-## 1 · Antes de la clase: consolidar (60 a 90 min)
+## 1 · Antes del viernes: consolidar (60 a 90 min)
+
+El viernes no hay tiempo entre la sesión 9 y la demo: todo esto se hace antes.
 
 Trabaje sobre **su** proyecto en Azure DevOps. Si no tiene uno propio, use Andes Market. Marque cada punto y guarde
 la evidencia: la va a necesitar en la demo.
@@ -97,4 +100,4 @@ Consejos:
 
 ## Entregable
 
-El enlace a la página `Pipeline seguro` de su Wiki, compartido en el chat de la clase antes de las 15:00.
+El enlace a la página `Pipeline seguro` de su Wiki, compartido en el chat de la clase antes de que empiece la clase del viernes (15:00).
