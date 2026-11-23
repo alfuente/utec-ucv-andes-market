@@ -13,15 +13,15 @@ El ejercicio es por equipos de 3 a 5 personas. La investigación es sobre eviden
 | Paso | Qué hace | Tiempo |
 |---|---|---|
 | 0 | Tarea previa: un PAT para revocar | antes |
-| E0 | Equipos y roles | 5 min |
-| E1 | Detección y análisis: línea de tiempo y alcance | 20 min |
-| E2 | Contención: acciones reales en Azure DevOps | 15 min |
-| E3 | Erradicación y recuperación | 10 min |
-| E4 | Post-mortem en la Wiki y acciones en Boards | 20 min |
+| R0 | Equipos y roles | 5 min |
+| R1 | Detección y análisis: línea de tiempo y alcance | 20 min |
+| R2 | Contención: acciones reales en Azure DevOps | 15 min |
+| R3 | Erradicación y recuperación | 10 min |
+| R4 | Post-mortem en la Wiki y acciones en Boards | 20 min |
 | — | Presentación de cada equipo | 15 min |
 
 Fases según **NIST SP 800-61 Rev. 3** (2025), que ordena la respuesta con las funciones del NIST CSF 2.0:
-*Detect* (E1), *Respond* (E2), *Recover* (E3) y la mejora continua (E4).
+*Detect* (R1), *Respond* (R2), *Recover* (R3) y la mejora continua (R4).
 
 ---
 
@@ -36,7 +36,7 @@ Fases según **NIST SP 800-61 Rev. 3** (2025), que ordena la respuesta con las f
 
 ---
 
-## E0 · Equipos y roles (5 min)
+## R0 · Equipos y roles (5 min)
 
 | Rol | Responsabilidad |
 |---|---|
@@ -48,12 +48,15 @@ Fases según **NIST SP 800-61 Rev. 3** (2025), que ordena la respuesta con las f
 
 Con 3 personas: el líder también escribe y comunicaciones también es analista.
 
+El rol que asuma y las decisiones que queden registradas en la bitácora cuentan para el **componente individual**
+del plan de evaluación (3 de 10 puntos). La bitácora debe decir quién tuvo cada rol.
+
 El docente enviará **novedades** (*injects*) por el chat durante el ejercicio. Regístrelas en la línea de tiempo y
 decidan qué hacer con cada una.
 
 ---
 
-## E1 · Detección y análisis (20 min)
+## R1 · Detección y análisis (20 min)
 
 Las evidencias están en `lab\incidente\evidencias\`, en el orden en que la guardia las fue obteniendo:
 
@@ -86,7 +89,7 @@ Respondan en la bitácora:
 
 ---
 
-## E2 · Contención (15 min)
+## R2 · Contención (15 min)
 
 Primero decidan **qué** contener y **en qué orden**: complete la tabla antes de tocar nada.
 
@@ -121,7 +124,7 @@ salida a Internet y escalar al equipo de nube por lo obtenido de la IP de metada
 
 ---
 
-## E3 · Erradicación y recuperación (10 min)
+## R3 · Erradicación y recuperación (10 min)
 
 ```powershell
 .\lab\incidente\buscar-ioc.ps1
@@ -141,10 +144,10 @@ equipo debería salir **LIMPIO**. Respondan:
 
 ---
 
-## E4 · Post-mortem sin culpables (20 min)
+## R4 · Post-mortem sin culpables (20 min)
 
 1. En la **Wiki** de su proyecto, cree la página `Incidentes/2026-12-06 Telemetría de compilación` a partir de
-   `lab\incidente\plantilla-postmortem.md`. Complete todas las secciones con lo de E1 a E3.
+   `lab\incidente\plantilla-postmortem.md`. Complete todas las secciones con lo de R1 a R3.
 2. En **Boards**, cree al menos **tres** work items con la etiqueta `postmortem`, uno de cada tipo:
    - **Prevenir** (que no vuelva a entrar)
    - **Detectar** (que se vea antes)
@@ -172,7 +175,7 @@ ser **automática**, no una política escrita.
 ## En la pausa, antes de la sesión 10
 
 - Vuelva a habilitar el pipeline `seguridad`: la demo de la sesión 10 muestra sus ejecuciones.
-- Si en E2 reemplazó `SONAR_TOKEN` por un valor ficticio, ponga de nuevo un token válido.
+- Si en R2 reemplazó `SONAR_TOKEN` por un valor ficticio, ponga de nuevo un token válido.
 - Cree un PAT nuevo solo si de verdad lo usa, con el alcance mínimo y vencimiento corto.
 
 ## Problemas frecuentes
