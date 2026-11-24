@@ -33,7 +33,7 @@ funciona en Kubernetes y después lo miramos como lo miraría un atacante, con c
    namespace.
 2. Abra Docker Desktop (con al menos 6 GB de memoria en *Settings → Resources*) y apague lo que no use:
    `kind delete cluster --name andes-lab` y `docker compose -p andes down`.
-3. Descomprima `Laboratorio_sesion_6_archivos.zip` en una carpeta, por ejemplo `C:\curso\guestbook`, y en
+3. Descomprima `Laboratorio_sesion_6_Kubernetes_archivos.zip` en una carpeta, por ejemplo `C:\curso\guestbook`, y en
    PowerShell:
 
    ```powershell
