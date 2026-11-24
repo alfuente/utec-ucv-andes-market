@@ -1,0 +1,31 @@
+# DEFENSA K6 · Seguidores: lo que se puede endurecer SIN cambiar la imagen.
+# La imagen de ejemplo arranca como root: llevarla a «restricted» exige reconstruirla (como el Dockerfile de la
+# sesión 5). Por eso aquí quedan avisos del perfil restricted.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis-follower
+  namespace: guestbook
+  labels: { app: redis, role: follower, tier: backend }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: redis, role: follower, tier: backend }
+  template:
+    metadata:
+      labels: { app: redis, role: follower, tier: backend }
+    spec:
+      serviceAccountName: redis
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+      - name: follower
+        image: us-docker.pkg.dev/google-samples/containers/gke/gb-redis-follower:v2
+        securityContext:
+          allowPrivilegeEscalation: false
+        resources:
+          requests: { cpu: 100m, memory: 100Mi }
+          limits:   { cpu: 500m, memory: 256Mi }
+        ports:
+        - containerPort: 6379

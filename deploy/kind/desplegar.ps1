@@ -34,7 +34,9 @@ if (-not (Get-Command kubectl -ErrorAction SilentlyContinue)) {
 }
 if (-not $enWindows) { chmod +x (Join-Path $bin 'kind') (Join-Path $bin 'kubectl') }
 
-if (-not ((kind get clusters 2>$null) -contains $cluster)) {
+# PowerShell 5.1 con 'Stop' convierte en error lo que kind escribe en stderr («No kind clusters found»)
+$ErrorActionPreference = 'Continue'; $clusters = @(kind get clusters 2>$null); $ErrorActionPreference = 'Stop'
+if (-not ($clusters -contains $cluster)) {
     Invoke-Nativo kind create cluster --name $cluster --wait 120s
 }
 

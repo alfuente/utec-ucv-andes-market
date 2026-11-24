@@ -1,0 +1,41 @@
+# DEFENSA K6 · Redis líder endurecido: cumple el perfil «restricted» de Pod Security Standards.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis-leader
+  namespace: guestbook
+  labels: { app: redis, role: leader, tier: backend }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: redis, role: leader, tier: backend }
+  template:
+    metadata:
+      labels: { app: redis, role: leader, tier: backend }
+    spec:
+      serviceAccountName: redis
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999             # el usuario «redis» de la imagen oficial
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+      - name: leader
+        image: docker.io/redis:6.0.5
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: ["ALL"] }
+        resources:
+          requests: { cpu: 100m, memory: 100Mi }
+          limits:   { cpu: 500m, memory: 256Mi }
+        ports:
+        - containerPort: 6379
+        volumeMounts:
+        - name: datos              # el único lugar donde Redis escribe
+          mountPath: /data
+      volumes:
+      - name: datos
+        emptyDir: {}

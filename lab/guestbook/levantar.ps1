@@ -1,0 +1,95 @@
+﻿<#
+.SYNOPSIS
+  Laboratorio Guestbook · curso DevSecOps UCV 2026 · (c) Alejandro Fuentes de la Hoz
+  Crea el clúster kind «guestbook», precarga las imágenes y despliega la versión ORIGINAL de la aplicación.
+.DESCRIPTION
+  Requiere Docker Desktop abierto. Descarga kind y kubectl si no están instalados. Ejecute desde esta carpeta:
+
+    .\levantar.ps1              crea el clúster (si no existe) y despliega 1-original
+    .\levantar.ps1 -Reiniciar   vuelve a la versión original (borra el namespace y lo despliega de nuevo)
+    .\levantar.ps1 -Borrar      borra el clúster completo
+
+  Después, en OTRA ventana de PowerShell:  kubectl -n guestbook port-forward svc/frontend 8080:80
+  y abra http://localhost:8080
+#>
+param([switch]$Reiniciar, [switch]$Borrar)
+$ErrorActionPreference = 'Stop'
+Set-Location $PSScriptRoot
+$cluster = 'guestbook'
+$kindVersion = 'v0.32.0'
+$kubectlVersion = 'v1.34.1'
+$imagenes = @('docker.io/redis:6.0.5',
+              'us-docker.pkg.dev/google-samples/containers/gke/gb-redis-follower:v2',
+              'us-docker.pkg.dev/google-samples/containers/gke/gb-frontend:v5')
+
+function Test-Nativo {
+    # Devuelve $true si el comando termina bien. Ignora lo que escribe en stderr (PowerShell 5.1 lo trataría como error).
+    $anterior = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    & $args[0] @($args | Select-Object -Skip 1) *> $null
+    $ok = ($LASTEXITCODE -eq 0)
+    $ErrorActionPreference = $anterior
+    return $ok
+}
+function Invoke-Nativo {
+    & $args[0] @($args | Select-Object -Skip 1)
+    if ($LASTEXITCODE -ne 0) { throw "$($args -join ' ') falló (código $LASTEXITCODE)" }
+}
+
+# --- kind y kubectl (en $HOME\.local\bin, solo para esta ventana)
+$bin = Join-Path $HOME '.local\bin'
+New-Item -ItemType Directory -Force -Path $bin | Out-Null
+$env:PATH = "$bin;$env:PATH"
+if (-not (Get-Command kind -ErrorAction SilentlyContinue)) {
+    Write-Host "Descargando kind $kindVersion..."
+    Invoke-WebRequest "https://kind.sigs.k8s.io/dl/$kindVersion/kind-windows-amd64" -OutFile (Join-Path $bin 'kind.exe')
+}
+if (-not (Get-Command kubectl -ErrorAction SilentlyContinue)) {
+    Write-Host "Descargando kubectl $kubectlVersion..."
+    Invoke-WebRequest "https://dl.k8s.io/release/$kubectlVersion/bin/windows/amd64/kubectl.exe" -OutFile (Join-Path $bin 'kubectl.exe')
+}
+if (-not (Test-Nativo docker info)) { throw 'Docker no responde. Abra Docker Desktop y espere a que diga «Engine running».' }
+
+if ($Borrar) {
+    Invoke-Nativo kind delete cluster --name $cluster
+    Write-Host 'Clúster borrado.' -ForegroundColor Green
+    return
+}
+
+# Las NetworkPolicy de K4 solo se aplican con kind 0.24 o superior
+$v = [regex]::Match((kind version), 'v(\d+)\.(\d+)')
+if ($v.Success -and [int]$v.Groups[1].Value -eq 0 -and [int]$v.Groups[2].Value -lt 24) {
+    Write-Host "AVISO: su kind es $($v.Value). Las NetworkPolicy del paso K4 no se aplicarán: actualice kind (winget upgrade Kubernetes.kind)." -ForegroundColor Yellow
+}
+
+# --- clúster
+$anterior = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+$clusters = @(kind get clusters 2>$null)
+$ErrorActionPreference = $anterior
+if (-not ($clusters -contains $cluster)) {
+    Write-Host 'Creando el clúster kind «guestbook» (1 a 2 minutos)...'
+    Invoke-Nativo kind create cluster --name $cluster --wait 120s
+}
+Invoke-Nativo kubectl config use-context "kind-$cluster"
+
+# --- imágenes: se descargan una vez en su equipo y se copian al nodo (más rápido y sin límites de Docker Hub)
+foreach ($img in $imagenes) {
+    Write-Host "Imagen $img"
+    if (-not (Test-Nativo docker image inspect $img)) { Invoke-Nativo docker pull $img }
+    Invoke-Nativo kind load docker-image $img --name $cluster
+}
+
+# --- aplicación original
+if ($Reiniciar) {
+    Write-Host 'Borrando el namespace guestbook para partir de nuevo...'
+    Invoke-Nativo kubectl delete namespace guestbook --ignore-not-found --wait=true
+}
+Invoke-Nativo kubectl apply -f 1-original
+foreach ($d in 'redis-leader', 'redis-follower', 'frontend') {
+    Invoke-Nativo kubectl -n guestbook rollout status "deploy/$d" --timeout=180s
+}
+kubectl -n guestbook get pods -o wide
+
+Write-Host ''
+Write-Host 'Listo. En OTRA ventana de PowerShell ejecute:' -ForegroundColor Green
+Write-Host '  kubectl -n guestbook port-forward svc/frontend 8080:80'
+Write-Host 'y abra http://localhost:8080 . Deje esa ventana abierta mientras trabaja.'

@@ -1,0 +1,15 @@
+# DEFENSA K5 · Una cuenta de servicio por componente, sin permisos y sin token montado.
+# Ninguno de los tres componentes necesita hablar con la API de Kubernetes.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: frontend
+  namespace: guestbook
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: redis
+  namespace: guestbook
+automountServiceAccountToken: false

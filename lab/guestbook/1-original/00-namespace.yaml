@@ -1,0 +1,7 @@
+# Guestbook · curso DevSecOps UCV 2026
+# Basado en el ejemplo oficial «Guestbook» de Kubernetes (kubernetes.io/docs/tutorials/stateless-application/guestbook,
+# licencia Apache 2.0). Cambios del curso: todo va en el namespace «guestbook» y el frontend se abre con port-forward.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: guestbook

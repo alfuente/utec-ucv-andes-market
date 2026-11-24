@@ -1,0 +1,16 @@
+# ATAQUE K5 · Un permiso «temporal» que nadie quitó.
+# Le da a la cuenta de servicio por defecto del namespace el rol «edit»: leer secretos, borrar y crear pods...
+# Todo pod que use esa cuenta (el frontend, por ejemplo) hereda esos permisos con el token montado.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: monitoreo-temporal
+  namespace: guestbook
+subjects:
+- kind: ServiceAccount
+  name: default
+  namespace: guestbook
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: edit

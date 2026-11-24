@@ -1,0 +1,39 @@
+# Frontend: página web en PHP (Apache, puerto 80). Escribe en redis-leader y lee de redis-follower,
+# que encuentra por DNS gracias a los Services (GET_HOSTS_FROM=dns).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: guestbook
+  labels: { app: guestbook, tier: frontend }
+spec:
+  replicas: 3
+  selector:
+    matchLabels: { app: guestbook, tier: frontend }
+  template:
+    metadata:
+      labels: { app: guestbook, tier: frontend }
+    spec:
+      containers:
+      - name: php-redis
+        image: us-docker.pkg.dev/google-samples/containers/gke/gb-frontend:v5
+        env:
+        - name: GET_HOSTS_FROM
+          value: "dns"
+        resources:
+          requests: { cpu: 100m, memory: 100Mi }
+        ports:
+        - containerPort: 80
+---
+# ClusterIP: solo visible dentro del clúster. En el laboratorio se abre con
+#   kubectl -n guestbook port-forward svc/frontend 8080:80
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: guestbook
+  labels: { app: guestbook, tier: frontend }
+spec:
+  ports:
+  - port: 80
+  selector: { app: guestbook, tier: frontend }

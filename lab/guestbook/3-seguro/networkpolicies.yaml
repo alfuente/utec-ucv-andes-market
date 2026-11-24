@@ -1,0 +1,60 @@
+# DEFENSA K4 · Solo el tráfico que la aplicación necesita.
+# 1) Nadie entra a ningún pod del namespace, salvo lo que se permita explícitamente abajo.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: denegar-todo-lo-entrante
+  namespace: guestbook
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+# 2) Al frontend se entra por el puerto 80 (desde donde sea: es la página web).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: frontend-web
+  namespace: guestbook
+spec:
+  podSelector:
+    matchLabels: { app: guestbook, tier: frontend }
+  policyTypes: [Ingress]
+  ingress:
+  - ports:
+    - { protocol: TCP, port: 80 }
+---
+# 3) Al Redis líder solo entran el frontend (escribe) y los seguidores (replican).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis-leader-solo-app
+  namespace: guestbook
+spec:
+  podSelector:
+    matchLabels: { app: redis, role: leader }
+  policyTypes: [Ingress]
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels: { app: guestbook, tier: frontend }
+    - podSelector:
+        matchLabels: { app: redis, role: follower }
+    ports:
+    - { protocol: TCP, port: 6379 }
+---
+# 4) A los seguidores solo entra el frontend (lee).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis-follower-solo-frontend
+  namespace: guestbook
+spec:
+  podSelector:
+    matchLabels: { app: redis, role: follower }
+  policyTypes: [Ingress]
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels: { app: guestbook, tier: frontend }
+    ports:
+    - { protocol: TCP, port: 6379 }
