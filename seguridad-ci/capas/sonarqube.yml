@@ -40,7 +40,9 @@ jobs:
       SARIF=(); [ -n "$LISTA" ] && SARIF=(-Dsonar.sarifReportPaths="$LISTA")
       # 2) Análisis de SonarQube + importación. SONAR_RED: «host» con el agente instalado en la máquina,
       #    «bridge» con el agente en Docker (SONAR_URL=http://host.docker.internal:9000).
-      docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e SONAR_USER_HOME=/tmp/.sonar \
+      # Caché del scanner (JRE y plugins) entre ejecuciones, en un volumen de Docker del agente
+      docker run --rm --user 0 --entrypoint chown -v seguridad-ci-sonar:/tmp/.sonar "$IMG_SONAR_SCANNER" "$(id -u):$(id -g)" /tmp/.sonar
+      docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e SONAR_USER_HOME=/tmp/.sonar -v seguridad-ci-sonar:/tmp/.sonar \
         --network "${SONAR_RED:-host}" --add-host host.docker.internal:host-gateway \
         -e SONAR_HOST_URL="$SONAR_URL" -e SONAR_TOKEN="$SONAR_TOKEN" \
         -v "$CODIGO:/usr/src" -w /usr/src "$IMG_SONAR_SCANNER" \

@@ -92,3 +92,16 @@ Las plantillas necesitan un agente Linux con Docker: el de `lab/agente`, el de `
 empresa (ver el anexo de `lab/LABORATORIO-ALUMNOS.md`). Con agentes de Microsoft (`vmImage: ubuntu-latest`) las
 capas corren igual, pero SonarQube tiene que ser alcanzable desde internet. Si no lo es, desmarque *Resultados en
 SonarQube* y revise los reportes en los artefactos del pipeline.
+
+## Versión 2.1 · ejecuciones más rápidas (rama `v2.1-rapido`, en prueba)
+
+Las capas guardan entre ejecuciones lo que antes se descargaba cada vez, en tres volúmenes de Docker del agente:
+
+| Volumen | Qué guarda | Antes |
+|---|---|---|
+| `seguridad-ci-trivy` | Base de vulnerabilidades y reglas de Trivy | Se descargaba en **cada** escaneo: dos en la capa 3 y uno por imagen en la capa 4 |
+| `seguridad-ci-sonar` | JRE y plugins del scanner de SonarQube | Se descargaban en cada análisis |
+| `seguridad-ci-nuget` | Paquetes NuGet de `dotnet restore` (capa 3) | Se descargaban en cada ejecución |
+
+No cambia ningún parámetro ni valor PERSONALICE. La primera ejecución tarda lo mismo; las siguientes, menos. Para
+borrar las cachés: `docker volume rm seguridad-ci-trivy seguridad-ci-sonar seguridad-ci-nuget`.

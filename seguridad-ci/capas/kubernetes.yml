@@ -23,12 +23,12 @@ jobs:
     - bash: echo "##vso[task.setvariable variable=OBJETIVO_K8S]${{ parameters.manifiestos }}"
       displayName: Carpeta de manifiestos
   - bash: |
-      docker run --rm -v "$CODIGO:/src:ro" -v "$RES:/res" "$IMG_TRIVY" config "/src/$OBJETIVO_K8S" --format json --output /res/trivy-k8s.json
+      docker run --rm -v "$CODIGO:/src:ro" -v "$RES:/res" -v seguridad-ci-trivy:/root/.cache/trivy "$IMG_TRIVY" config "/src/$OBJETIVO_K8S" --format json --output /res/trivy-k8s.json
       docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$CODIGO:/src:ro" -v "$RES:/res" "$IMG_KUBESCAPE" \
         scan framework nsa,mitre "/src/$OBJETIVO_K8S" --format json --output /res/kubescape.json || true
       # SARIF para centralizar en SonarQube (capa SonarQube)
       mkdir -p "$RES/sarif"
-      docker run --rm -v "$RES:/res" "$IMG_TRIVY" convert --format sarif --output /res/sarif/trivy-k8s.sarif /res/trivy-k8s.json || true
+      docker run --rm -v "$RES:/res" -v seguridad-ci-trivy:/root/.cache/trivy "$IMG_TRIVY" convert --format sarif --output /res/sarif/trivy-k8s.sarif /res/trivy-k8s.json || true
       docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$CODIGO:/src:ro" -v "$RES:/res" -w /src "$IMG_KUBESCAPE" \
         scan framework nsa,mitre "$OBJETIVO_K8S" --format sarif --output /res/sarif/kubescape.sarif || true
     displayName: Trivy config y Kubescape

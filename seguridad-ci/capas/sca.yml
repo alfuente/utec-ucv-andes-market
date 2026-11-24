@@ -14,14 +14,17 @@ jobs:
       bloquear: ${{ parameters.bloquear }}
   - ${{ if ne(parameters.solucion, '') }}:
     - bash: |
-        docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e DOTNET_CLI_HOME=/tmp -v "$CODIGO:/src" -w /src "$IMG_DOTNET_SDK" \
+        # Caché de paquetes NuGet entre ejecuciones (volumen de Docker del agente)
+        docker run --rm --user 0 --entrypoint chown -v seguridad-ci-nuget:/nuget "$IMG_DOTNET_SDK" "$(id -u):$(id -g)" /nuget
+        docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e DOTNET_CLI_HOME=/tmp -e NUGET_PACKAGES=/nuget \
+          -v seguridad-ci-nuget:/nuget -v "$CODIGO:/src" -w /src "$IMG_DOTNET_SDK" \
           bash -c 'dotnet restore "${{ parameters.solucion }}" --use-lock-file && dotnet list "${{ parameters.solucion }}" package --vulnerable --include-transitive || true'
       displayName: dotnet restore con lock files
   - bash: |
-      docker run --rm -v "$CODIGO:/src:ro" -v "$RES:/res" "$IMG_TRIVY" fs /src --scanners vuln --format cyclonedx --output /res/sbom.cdx.json
-      docker run --rm -v "$CODIGO:/src:ro" -v "$RES:/res" "$IMG_TRIVY" fs /src --scanners vuln --format json --output /res/trivy-dependencias.json
+      docker run --rm -v "$CODIGO:/src:ro" -v "$RES:/res" -v seguridad-ci-trivy:/root/.cache/trivy "$IMG_TRIVY" fs /src --scanners vuln --format cyclonedx --output /res/sbom.cdx.json
+      docker run --rm -v "$CODIGO:/src:ro" -v "$RES:/res" -v seguridad-ci-trivy:/root/.cache/trivy "$IMG_TRIVY" fs /src --scanners vuln --format json --output /res/trivy-dependencias.json
       mkdir -p "$RES/sarif"
-      docker run --rm -v "$RES:/res" "$IMG_TRIVY" convert --format sarif --output /res/sarif/trivy-dependencias.sarif /res/trivy-dependencias.json || true
+      docker run --rm -v "$RES:/res" -v seguridad-ci-trivy:/root/.cache/trivy "$IMG_TRIVY" convert --format sarif --output /res/sarif/trivy-dependencias.sarif /res/trivy-dependencias.json || true
     displayName: Trivy fs + SBOM
   - bash: python3 "$KIT/scripts/gate.py" trivy "$RES/trivy-dependencias.json"
     displayName: Quality gate · dependencias
