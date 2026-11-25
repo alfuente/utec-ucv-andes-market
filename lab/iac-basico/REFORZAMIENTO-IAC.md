@@ -44,7 +44,8 @@ herramienta calcula qué hacer para llegar ahí**.
 ## 3. Las piezas de Terraform
 
 Terraform es la herramienta de IaC más usada. Se escribe en un lenguaje llamado **HCL**, en archivos `.tf`. Este es
-el archivo completo de la práctica (`main.tf`), comentado:
+el archivo de la práctica (`main.tf`), comentado. En clase le agregaremos una variable con una clave, para ver qué
+pasa con los secretos:
 
 ```hcl
 terraform {

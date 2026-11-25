@@ -1,0 +1,20 @@
+# Política propia del curso: los contenedores publican sus puertos solo en 127.0.0.1 (su computador),
+# no en 0.0.0.0 (toda la red: la red de la casa, del café o de la oficina).
+# Uso: checkov -d iac-basico --external-checks-dir politicas --check CKV2_CURSO_1
+metadata:
+  id: "CKV2_CURSO_1"
+  name: "Los contenedores publican sus puertos solo en 127.0.0.1"
+  category: "NETWORKING"
+definition:
+  or:
+    - cond_type: "attribute"
+      resource_types:
+        - "docker_container"
+      attribute: "ports"
+      operator: "not_exists"
+    - cond_type: "attribute"
+      resource_types:
+        - "docker_container"
+      attribute: "ports.ip"
+      operator: "equals"
+      value: "127.0.0.1"

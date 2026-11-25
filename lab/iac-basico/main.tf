@@ -20,6 +20,13 @@ variable "puerto" {
   default     = 8081
 }
 
+variable "clave_admin" {
+  description = "Clave de un panel de administración ficticio (para ver qué pasa con los secretos en el estado)"
+  type        = string
+  default     = "Clave-de-Laboratorio-123"
+  sensitive   = true                # Terraform la oculta en pantalla... ¿y en el estado?
+}
+
 # Recurso 1: la imagen (equivale a «docker pull nginx:1.27-alpine»)
 resource "docker_image" "nginx" {
   name         = "nginx:1.27-alpine"
@@ -30,6 +37,7 @@ resource "docker_image" "nginx" {
 resource "docker_container" "web" {
   name  = "curso-web"
   image = docker_image.nginx.image_id   # depende del recurso 1: Terraform lo crea primero
+  env = ["CLAVE_ADMIN=${var.clave_admin}"]
   ports {
     internal = 80
     external = var.puerto

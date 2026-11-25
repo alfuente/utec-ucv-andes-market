@@ -1,0 +1,13 @@
+# Política propia del curso: todo grupo de recursos de Azure lleva la etiqueta «responsable».
+# Sin responsable, nadie sabe a quién preguntar (ni a quién avisar en un incidente).
+# Uso: checkov -d nube --external-checks-dir politicas --check CKV2_CURSO_2
+metadata:
+  id: "CKV2_CURSO_2"
+  name: "Todo grupo de recursos lleva la etiqueta responsable"
+  category: "GENERAL_SECURITY"
+definition:
+  cond_type: "attribute"
+  resource_types:
+    - "azurerm_resource_group"
+  attribute: "tags.responsable"
+  operator: "exists"
