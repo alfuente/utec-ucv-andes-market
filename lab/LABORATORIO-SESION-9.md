@@ -1,3 +1,6 @@
+> **Autoestudio.** La sesión 9 del viernes 11/12 usa el **TTX exprés** de ransomware (`lab/ttx/GUIA-TTX.md`). Este
+> ejercicio de cadena de suministro queda como práctica opcional para quien quiera profundizar.
+
 # Laboratorio de la sesión 9 · respuesta ante incidentes
 
 **Viernes 11 de diciembre (por confirmar) · 15:00 a 16:55 (Lima)** · Tema 14 · primer bloque de la clase larga

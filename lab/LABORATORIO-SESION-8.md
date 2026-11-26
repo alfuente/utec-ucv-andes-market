@@ -31,10 +31,13 @@ Todo se ejecuta en **PowerShell** desde la raíz del repositorio, con Docker Des
 
 ---
 
-## 0 · Tarea previa (antes de la clase, 10 a 15 min)
+## 0 · Tarea previa (antes de la clase, 45 min)
+
+1. Lea la **Guía de reforzamiento de observabilidad** (35 min). En clase no se escriben consultas desde cero: se
+   leen y se completan las que vienen en esta guía.
+2. Su repo debe estar en la versión 2 del código (`lab\LABORATORIO-ALUMNOS.md`). Después, descargue las imágenes:
 
 ```powershell
-git pull
 docker compose -p obs -f lab\observabilidad\docker-compose.yml pull     # ~1,2 GB: Loki, Alloy, Prometheus, Grafana
 docker compose -p andes build                                           # si no tiene las imágenes de la sesión 6
 ```
