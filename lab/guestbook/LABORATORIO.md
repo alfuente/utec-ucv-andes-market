@@ -1,6 +1,6 @@
 # Laboratorio de la sesión 6 · Kubernetes en detalle y su seguridad · Guestbook
 
-(c) Alejandro Fuentes de la Hoz · Curso DevSecOps UCV 2026 · viernes 27 de noviembre · 15:00 a 17:00 (Lima)
+(c) Alejandro Fuentes de la Hoz · Curso DevSecOps UCV 2026 · viernes 27 de noviembre · 15:00 a 16:45 (Lima)
 
 Hoy no usamos Andes Market. Usamos **Guestbook**, el ejemplo oficial de Kubernetes: un libro de visitas con una
 página web y una base de datos Redis. Tiene solo tres piezas, así que se puede ver completo. Primero entendemos cómo
@@ -22,7 +22,7 @@ funciona en Kubernetes y después lo miramos como lo miraría un atacante, con c
 | K4 | Movimiento lateral → NetworkPolicy | 12 min |
 | K5 | Permisos de más → cuentas de servicio y RBAC | 12 min |
 | K6 | Pod privilegiado → Pod Security Standards y securityContext | 12 min |
-| K7 | Los mismos problemas, encontrados por las herramientas del pipeline | 6 min (o tarea) |
+| K7 | Los mismos problemas, encontrados por las herramientas del pipeline | Tarea, después de clase |
 
 > **Advertencia.** Los «ataques» de hoy se hacen solo en el clúster kind de su computador. No los repita en un
 > clúster de la UCV ni de su trabajo.
@@ -265,7 +265,7 @@ sesión 5).
 **Responda:** ¿por qué conviene empezar con `warn` y no con `enforce=restricted` en un clúster que ya tiene
 aplicaciones corriendo?
 
-## K7 · Los mismos problemas, encontrados por las herramientas del pipeline (6 min o tarea)
+## K7 · Los mismos problemas, encontrados por las herramientas del pipeline (tarea, 10 min)
 
 Trivy (capa 5 del pipeline) revisa los manifiestos sin desplegarlos. Compare la versión original con la segura:
 
