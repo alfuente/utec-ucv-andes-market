@@ -112,7 +112,7 @@ El frontend no conoce IP: pide `redis-leader` y `redis-follower` por nombre.
 ```powershell
 kubectl -n guestbook get services
 kubectl -n guestbook get endpoints redis-follower
-kubectl -n guestbook run dns --rm -i --restart=Never --image=docker.io/redis:6.0.5 -- getent hosts redis-leader redis-follower
+kubectl -n guestbook run dns --rm --attach --restart=Never --image=docker.io/redis:6.0.5 -- getent hosts redis-leader redis-follower
 ```
 
 - `getent` devuelve la `CLUSTER-IP` de cada Service: el DNS del clúster traduce el nombre.
@@ -140,12 +140,14 @@ de cualquier otro pod del clúster). Es el supuesto **«ya entraron»**. ¿Hasta
 **Ataque.** Un pod cualquiera se conecta directo a Redis, sin pasar por la página:
 
 ```powershell
-kubectl -n guestbook run atacante --rm -i --restart=Never --image=docker.io/redis:6.0.5 -- redis-cli -h redis-leader KEYS '*'
-kubectl -n guestbook run atacante --rm -i --restart=Never --image=docker.io/redis:6.0.5 -- redis-cli -h redis-leader GET guestbook
-kubectl -n guestbook run atacante --rm -i --restart=Never --image=docker.io/redis:6.0.5 -- redis-cli -h redis-leader SET guestbook "Libro alterado por el atacante"
+kubectl -n guestbook run atacante --rm --attach --restart=Never --image=docker.io/redis:6.0.5 -- redis-cli -h redis-leader KEYS '*'
+kubectl -n guestbook run atacante --rm --attach --restart=Never --image=docker.io/redis:6.0.5 -- redis-cli -h redis-leader GET guestbook
+kubectl -n guestbook run atacante --rm --attach --restart=Never --image=docker.io/redis:6.0.5 -- redis-cli -h redis-leader SET guestbook "Libro alterado por el atacante"
 ```
 
-`KEYS '*'` muestra la única clave que usa la aplicación: `guestbook`, donde guarda todos los mensajes.
+`KEYS '*'` muestra la única clave que usa la aplicación: `guestbook`, donde guarda todos los mensajes en un solo
+texto separado por comas (por ejemplo `,hola,segundo mensaje`). Ojo: es `redis-cli`, con guion. El aviso
+«All commands and output from this session will be recorded…» es normal en kubectl 1.34 y no indica un error.
 Recargue la página: muestra el texto del atacante. En Kubernetes, **por defecto todos los pods pueden hablar con
 todos los pods**, y este Redis no pide contraseña.
 
@@ -155,7 +157,7 @@ lo que la aplicación usa.
 ```powershell
 kubectl apply -f 3-seguro\networkpolicies.yaml
 kubectl -n guestbook get networkpolicy
-kubectl -n guestbook run atacante --rm -i --restart=Never --image=docker.io/redis:6.0.5 -- timeout 5 redis-cli -h redis-leader PING
+kubectl -n guestbook run atacante --rm --attach --restart=Never --image=docker.io/redis:6.0.5 -- timeout 5 redis-cli -h redis-leader PING
 ```
 
 El atacante ya no recibe `PONG`: el comando termina por tiempo (`terminated` o `Error`). Escriba un mensaje en la
