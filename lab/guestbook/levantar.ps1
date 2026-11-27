@@ -71,11 +71,15 @@ if (-not ($clusters -contains $cluster)) {
 }
 Invoke-Nativo kubectl config use-context "kind-$cluster"
 
-# --- imágenes: se descargan una vez en su equipo y se copian al nodo (más rápido y sin límites de Docker Hub)
+# --- imágenes: se descargan una vez en su equipo y se copian al nodo (más rápido y sin límites de Docker Hub).
+# Si la copia falla (pasa con Docker Desktop cuando usa el almacén de imágenes de containerd: «content digest ... not
+# found»), no importa: el nodo descarga la imagen por su cuenta al desplegar.
 foreach ($img in $imagenes) {
     Write-Host "Imagen $img"
     if (-not (Test-Nativo docker image inspect $img)) { Invoke-Nativo docker pull $img }
-    Invoke-Nativo kind load docker-image $img --name $cluster
+    if (-not (Test-Nativo kind load docker-image $img --name $cluster)) {
+        Write-Host "  (no se pudo copiar al nodo; el clúster la descargará solo, puede tardar un poco más)" -ForegroundColor Yellow
+    }
 }
 
 # --- aplicación original
@@ -85,7 +89,7 @@ if ($Reiniciar) {
 }
 Invoke-Nativo kubectl apply -f 1-original
 foreach ($d in 'redis-leader', 'redis-follower', 'frontend') {
-    Invoke-Nativo kubectl -n guestbook rollout status "deploy/$d" --timeout=180s
+    Invoke-Nativo kubectl -n guestbook rollout status "deploy/$d" --timeout=300s
 }
 kubectl -n guestbook get pods -o wide
 
