@@ -80,7 +80,13 @@ if (-not ($clusters -contains $cluster)) {
     Write-Host 'Creando el clúster kind «guestbook» (1 a 2 minutos)...'
     Invoke-Nativo kind create cluster --name $cluster --wait 120s
 }
+# Si el clúster ya existía (por ejemplo, de un intento anterior que se cortó), su contexto puede no estar en el
+# kubeconfig: «no context exists with the name kind-guestbook». export kubeconfig lo vuelve a escribir.
+Invoke-Nativo kind export kubeconfig --name $cluster
 Invoke-Nativo kubectl config use-context "kind-$cluster"
+if (-not (Test-Nativo kubectl get nodes)) {
+    throw "El clúster «$cluster» existe pero no responde. Bórrelo y vuelva a crearlo: .\levantar.ps1 -Borrar  y luego  .\levantar.ps1"
+}
 
 # --- imágenes: se descargan una vez en su equipo y se copian al nodo (más rápido y sin límites de Docker Hub).
 # Si la copia falla (pasa con Docker Desktop cuando usa el almacén de imágenes de containerd: «content digest ... not
