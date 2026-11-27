@@ -15,6 +15,10 @@
 param([switch]$Reiniciar, [switch]$Borrar)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
+# PowerShell 5.1: TLS 1.2 para descargar (si no, «Could not create SSL/TLS secure channel») y sin barra de
+# progreso (la hace 10 veces más lenta). -UseBasicParsing evita el error «Internet Explorer engine is not available».
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+$ProgressPreference = 'SilentlyContinue'
 $cluster = 'guestbook'
 $kindVersion = 'v0.32.0'
 $kubectlVersion = 'v1.34.1'
@@ -25,14 +29,21 @@ $imagenes = @('docker.io/redis:6.0.5',
 function Test-Nativo {
     # Devuelve $true si el comando termina bien. Ignora lo que escribe en stderr (PowerShell 5.1 lo trataría como error).
     $anterior = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-    & $args[0] @($args | Select-Object -Skip 1) *> $null
+    $resto = @($args | Select-Object -Skip 1)
+    & $args[0] @resto *> $null
     $ok = ($LASTEXITCODE -eq 0)
     $ErrorActionPreference = $anterior
     return $ok
 }
 function Invoke-Nativo {
-    & $args[0] @($args | Select-Object -Skip 1)
-    if ($LASTEXITCODE -ne 0) { throw "$($args -join ' ') falló (código $LASTEXITCODE)" }
+    # En PowerShell 5.1, lo que un programa escribe en stderr (kind lo usa para su progreso) no debe cortar el script:
+    # solo cuenta el código de salida.
+    $anterior = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    $resto = @($args | Select-Object -Skip 1)
+    & $args[0] @resto 2>&1 | ForEach-Object { Write-Host "$_" }
+    $codigo = $LASTEXITCODE
+    $ErrorActionPreference = $anterior
+    if ($codigo -ne 0) { throw "$($args -join ' ') falló (código $codigo)" }
 }
 
 # --- kind y kubectl (en $HOME\.local\bin, solo para esta ventana)
@@ -41,11 +52,11 @@ New-Item -ItemType Directory -Force -Path $bin | Out-Null
 $env:PATH = "$bin;$env:PATH"
 if (-not (Get-Command kind -ErrorAction SilentlyContinue)) {
     Write-Host "Descargando kind $kindVersion..."
-    Invoke-WebRequest "https://kind.sigs.k8s.io/dl/$kindVersion/kind-windows-amd64" -OutFile (Join-Path $bin 'kind.exe')
+    Invoke-WebRequest "https://kind.sigs.k8s.io/dl/$kindVersion/kind-windows-amd64" -OutFile (Join-Path $bin 'kind.exe') -UseBasicParsing
 }
 if (-not (Get-Command kubectl -ErrorAction SilentlyContinue)) {
     Write-Host "Descargando kubectl $kubectlVersion..."
-    Invoke-WebRequest "https://dl.k8s.io/release/$kubectlVersion/bin/windows/amd64/kubectl.exe" -OutFile (Join-Path $bin 'kubectl.exe')
+    Invoke-WebRequest "https://dl.k8s.io/release/$kubectlVersion/bin/windows/amd64/kubectl.exe" -OutFile (Join-Path $bin 'kubectl.exe') -UseBasicParsing
 }
 if (-not (Test-Nativo docker info)) { throw 'Docker no responde. Abra Docker Desktop y espere a que diga «Engine running».' }
 
@@ -56,7 +67,7 @@ if ($Borrar) {
 }
 
 # Las NetworkPolicy de K4 solo se aplican con kind 0.24 o superior
-$v = [regex]::Match((kind version), 'v(\d+)\.(\d+)')
+$v = [regex]::Match(((kind version) -join ' '), 'v(\d+)\.(\d+)')
 if ($v.Success -and [int]$v.Groups[1].Value -eq 0 -and [int]$v.Groups[2].Value -lt 24) {
     Write-Host "AVISO: su kind es $($v.Value). Las NetworkPolicy del paso K4 no se aplicarán: actualice kind (winget upgrade Kubernetes.kind)." -ForegroundColor Yellow
 }
