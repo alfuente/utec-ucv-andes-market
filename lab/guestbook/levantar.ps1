@@ -50,14 +50,34 @@ function Invoke-Nativo {
 $bin = Join-Path $HOME '.local\bin'
 New-Item -ItemType Directory -Force -Path $bin | Out-Null
 $env:PATH = "$bin;$env:PATH"
-if (-not (Get-Command kind -ErrorAction SilentlyContinue)) {
+# Solo sirven ejecutables .exe. Un archivo «kind» sin extensión (descargado a mano) hace que Windows pregunte con qué
+# programa abrirlo: se ignora y se usa kind.exe. Los alias fijan la ruta exacta para el resto del script.
+function Buscar-Exe([string]$nombre) {
+    Get-Command $nombre -CommandType Application -All -ErrorAction SilentlyContinue |
+        Where-Object { $_.Source -like '*.exe' } | Select-Object -First 1 -ExpandProperty Source
+}
+$kindExe = Buscar-Exe 'kind'
+if (-not $kindExe) {
     Write-Host "Descargando kind $kindVersion..."
-    Invoke-WebRequest "https://kind.sigs.k8s.io/dl/$kindVersion/kind-windows-amd64" -OutFile (Join-Path $bin 'kind.exe') -UseBasicParsing
+    $kindExe = Join-Path $bin 'kind.exe'
+    Invoke-WebRequest "https://kind.sigs.k8s.io/dl/$kindVersion/kind-windows-amd64" -OutFile $kindExe -UseBasicParsing
 }
-if (-not (Get-Command kubectl -ErrorAction SilentlyContinue)) {
+$kubectlExe = Buscar-Exe 'kubectl'
+if (-not $kubectlExe) {
     Write-Host "Descargando kubectl $kubectlVersion..."
-    Invoke-WebRequest "https://dl.k8s.io/release/$kubectlVersion/bin/windows/amd64/kubectl.exe" -OutFile (Join-Path $bin 'kubectl.exe') -UseBasicParsing
+    $kubectlExe = Join-Path $bin 'kubectl.exe'
+    Invoke-WebRequest "https://dl.k8s.io/release/$kubectlVersion/bin/windows/amd64/kubectl.exe" -OutFile $kubectlExe -UseBasicParsing
 }
+Set-Alias -Name kind -Value $kindExe -Scope Script
+Set-Alias -Name kubectl -Value $kubectlExe -Scope Script
+foreach ($f in 'kind', 'kubectl') {
+    $sinExt = Join-Path $bin $f
+    if (Test-Path $sinExt -PathType Leaf) {
+        Write-Host "AVISO: $sinExt no tiene extensión .exe y Windows no lo ejecuta. Bórrelo o renómbrelo a $f.exe." -ForegroundColor Yellow
+    }
+}
+Write-Host "kind: $kindExe"
+Write-Host "kubectl: $kubectlExe"
 if (-not (Test-Nativo docker info)) { throw 'Docker no responde. Abra Docker Desktop y espere a que diga «Engine running».' }
 
 if ($Borrar) {
