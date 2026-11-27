@@ -1,6 +1,6 @@
 # Laboratorio de la sesión 10 · taller final: su pipeline seguro
 
-**Viernes 11 de diciembre (por confirmar) · 17:05 a 19:00 (Lima)** · Tema 15 · segundo bloque de la clase larga
+**Viernes 11 de diciembre · 17:05 a 19:00 (Lima)** · Tema 15 · segundo bloque de la clase larga
 (empieza después de la sesión 9 y una pausa de 10 minutos)
 
 La última sesión es de ustedes: cada **pareja** muestra **en 4 minutos** el pipeline seguro de su módulo (o de

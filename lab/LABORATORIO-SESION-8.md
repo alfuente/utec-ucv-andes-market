@@ -234,7 +234,7 @@ docker compose -p obs -f lab\observabilidad\docker-compose.yml down -v     # bor
 docker compose -p andes -f docker-compose.yml up -d                        # Andes Market vuelve a logs de texto
 ```
 
-Deje las imágenes descargadas: la sesión 9 usa Andes Market y este stack en el ejercicio de incidente.
+Para la sesión 9 (ejercicio de mesa de ransomware) no se necesita este stack: puede borrar las imágenes si le falta espacio. Lea la Guía de reforzamiento de respuesta ante incidentes.
 
 ## Problemas frecuentes
 
