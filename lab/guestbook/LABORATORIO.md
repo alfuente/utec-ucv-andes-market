@@ -141,10 +141,11 @@ de cualquier otro pod del clúster). Es el supuesto **«ya entraron»**. ¿Hasta
 
 ```powershell
 kubectl -n guestbook run atacante --rm -i --restart=Never --image=docker.io/redis:6.0.5 -- redis-cli -h redis-leader KEYS '*'
-kubectl -n guestbook run atacante --rm -i --restart=Never --image=docker.io/redis:6.0.5 -- redis-cli -h redis-leader GET messages
-kubectl -n guestbook run atacante --rm -i --restart=Never --image=docker.io/redis:6.0.5 -- redis-cli -h redis-leader SET messages "Libro alterado por el atacante"
+kubectl -n guestbook run atacante --rm -i --restart=Never --image=docker.io/redis:6.0.5 -- redis-cli -h redis-leader GET guestbook
+kubectl -n guestbook run atacante --rm -i --restart=Never --image=docker.io/redis:6.0.5 -- redis-cli -h redis-leader SET guestbook "Libro alterado por el atacante"
 ```
 
+`KEYS '*'` muestra la única clave que usa la aplicación: `guestbook`, donde guarda todos los mensajes.
 Recargue la página: muestra el texto del atacante. En Kubernetes, **por defecto todos los pods pueden hablar con
 todos los pods**, y este Redis no pide contraseña.
 
@@ -167,7 +168,7 @@ página: la aplicación sigue funcionando, porque el frontend sí está permitid
 **Y la aplicación misma:**
 
 ```powershell
-Invoke-RestMethod "http://localhost:8080/guestbook.php?cmd=set&key=messages&value=sin-autenticacion"
+Invoke-RestMethod "http://localhost:8080/guestbook.php?cmd=set&value=sin-autenticacion"
 ```
 
 También funciona. **Responda:** ¿por qué la NetworkPolicy no protege de esto? ¿Qué capa del pipeline lo
@@ -231,6 +232,9 @@ kubectl -n guestbook exec depuracion -- head -n 3 /nodo/etc/kubernetes/admin.con
 
 `/nodo` es el disco completo del nodo, y `admin.conf` es la credencial de **administrador del clúster**. Desde un
 solo pod mal configurado, el atacante es dueño de todo.
+
+> En el Kubernetes integrado de Docker Desktop no existe `admin.conf`; lea en su lugar
+> `/nodo/etc/kubernetes/kubelet.conf` (la credencial del nodo). La idea es la misma.
 
 **Defensa 1: que el clúster no acepte pods así.** Pod Security Standards se activa con etiquetas en el namespace:
 
