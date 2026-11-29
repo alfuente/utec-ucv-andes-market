@@ -1,0 +1,27 @@
+# Demostración de la sesión 8: los mismos logs de Andes Market buscados en Elastic (Elasticsearch + Kibana).
+# Solo para la demo del docente (o para quien quiera repetirla en casa). Todo publicado en 127.0.0.1.
+# Uso: .\lab\observabilidad\elastic\demo-elastic.ps1   (levanta, carga los logs y abre Kibana)
+# Memoria: ~1,5 GB. Seguridad de Elastic desactivada: es un laboratorio local, nunca un entorno compartido.
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "127.0.0.1:9200:9200"
+    volumes:
+      - datos-elastic:/usr/share/elasticsearch/data
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.17.0
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    ports:
+      - "127.0.0.1:5601:5601"
+    depends_on:
+      - elasticsearch
+
+volumes:
+  datos-elastic:

@@ -16,6 +16,7 @@ configurada **antes** de desplegarla, la corregimos y escribimos una regla propi
 | S2 | Corregir antes de desplegar | 15 min | **Obligatorio**: en clase, al menos **dos** de las seis correcciones |
 | S3 | Una política propia | 8 min | Lo muestra el docente; usted lo hace en casa |
 | S4 | Excepción justificada | 5 min | En casa |
+| Demo | Checkov como gate que bloquea un pull request | 5 min | La muestra el docente |
 
 Lo obligatorio cabe en la clase si llega con la **preparación hecha** (abajo). Lo que queda para la casa está en esta
 misma guía, con todos los comandos.

@@ -15,7 +15,7 @@ Esta es la versión **exprés**: seis decisiones, de 3 a 4 minutos cada una, con
 | 15:10 | Cada grupo a su sala: preparar la bitácora y leer las tarjetas de rol (3 min) |
 | 15:13 | **El ejercicio**: seis injects y sorpresas, contra el reloj |
 | 15:50 | Vuelta a la sala principal: tablero de puntajes |
-| 15:55 | Discusión guiada: qué decidimos, qué costó y cómo entró el atacante |
+| 15:55 | Discusión guiada: qué decidimos, qué costó y cómo entró el atacante, con una **demostración del ataque a la cadena de suministro** sobre evidencias reales (PR, pipeline y auditoría) |
 | 16:20 | Reflexión individual en la bitácora (componente individual; si no la termina, hasta el domingo 13/12) |
 | 16:40 | Cierre y pausa antes del taller final |
 

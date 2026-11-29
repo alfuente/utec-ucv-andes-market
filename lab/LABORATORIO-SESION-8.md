@@ -27,6 +27,7 @@ atacamos la tienda y comprobamos qué vemos y qué no.
 | D4b | Una alerta propia en Grafana | 10 min | La muestra el docente; usted la hace en casa |
 | D5 | Lo que el log no debería guardar | 10 min | **Obligatorio** |
 | D6 | Log de auditoría de Azure DevOps | 5 min | Lo muestra el docente |
+| Demo | Los mismos eventos buscados en Elastic (Kibana) | 5 min | La muestra el docente; en casa: `lab\observabilidad\elastic\demo-elastic.ps1` |
 
 Todo se ejecuta en **PowerShell** desde la raíz del repositorio, con Docker Desktop abierto.
 
@@ -224,6 +225,30 @@ Filtre por las fechas de las sesiones 5 a 7 y encuentre:
 
 **Pregunta D6.** ¿Cuál de estos eventos debería generar una alerta inmediata si ocurre fuera de horario? ¿Cómo la
 haría llegar a este Grafana o a un SIEM? (pista: *Auditing → Streams*).
+
+---
+
+## Demostración · Los mismos eventos en Elastic (docente, 5 min)
+
+Grafana y Loki no son la única opción: muchas organizaciones usan **Elastic** (Elasticsearch para guardar y buscar,
+Kibana para mirar). El docente carga los mismos logs de Andes Market en Elastic y repite las búsquedas de D3 en KQL,
+el lenguaje de Kibana:
+
+| Ataque | LogQL (Loki) | KQL (Kibana) |
+|---|---|---|
+| Fuerza bruta | `{servicio="identity"} \|= "Login fallido"` | `servicio : "identity" and mensaje : "Login fallido"` |
+| Inyección SQL | `{servicio="catalog", nivel="Error"}` | `servicio : "catalog" and nivel : "Error"` |
+| SSRF | `{servicio="notifications"} \|= "169.254.169.254"` | `servicio : "notifications" and mensaje : "169.254.169.254"` |
+
+Para repetirla en casa (usa ~1,5 GB más de memoria; apague antes el stack de Grafana si su equipo es justo):
+
+```powershell
+.\lab\observabilidad\elastic\demo-elastic.ps1           # levanta, carga los logs y abre Kibana
+.\lab\observabilidad\elastic\demo-elastic.ps1 -Detener  # al terminar
+```
+
+Pregunta: ¿qué cambia entre las dos herramientas y qué es igual? (Pista: el problema de las contraseñas en el log es
+el mismo en las dos.)
 
 ---
 
