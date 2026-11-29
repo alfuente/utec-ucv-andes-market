@@ -16,8 +16,8 @@ Esta es la versión **exprés**: seis decisiones, de 3 a 4 minutos cada una, con
 | 15:13 | **El ejercicio**: seis injects y sorpresas, contra el reloj |
 | 15:50 | Vuelta a la sala principal: tablero de puntajes |
 | 15:55 | Discusión guiada: qué decidimos, qué costó y cómo entró el atacante |
-| 16:30 | Reflexión individual en la bitácora (componente individual) |
-| 16:45 | Cierre y pausa antes del taller final |
+| 16:20 | Reflexión individual en la bitácora (componente individual; si no la termina, hasta el domingo 13/12) |
+| 16:40 | Cierre y pausa antes del taller final |
 
 **Antes de la clase:** lea la **Guía de reforzamiento de respuesta ante incidentes** y téngala a mano, sobre todo las
 secciones 5 a 8.
@@ -103,7 +103,7 @@ puntajes se comparan en el cierre.
 
 ---
 
-## La reflexión individual (16:30 a 16:45)
+## La reflexión individual (16:20 a 16:35)
 
 Cada integrante completa su fila en la sección **Reflexión individual** de la hoja de su grupo:
 

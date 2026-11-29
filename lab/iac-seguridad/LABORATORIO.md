@@ -6,30 +6,41 @@ Hoy usamos archivos pequeños, no Andes Market. En la **parte A** describimos un
 Terraform y vemos plan, idempotencia, drift y estado. En la **parte B** revisamos con **Checkov** una nube mal
 configurada **antes** de desplegarla, la corregimos y escribimos una regla propia.
 
-| Paso | Qué | Tiempo |
-|---|---|---|
-| T1 | Crear: init, plan y apply | 8 min |
-| T2 | Idempotencia | 3 min |
-| T3 | Un cambio en el código | 6 min |
-| T4 | Drift: alguien cambió algo a mano | 5 min |
-| T5 | El estado guarda secretos | 8 min |
-| S1 | Checkov sobre una nube mal configurada | 12 min |
-| S2 | Corregir antes de desplegar | 15 min |
-| S3 | Una política propia | 8 min |
-| S4 | Excepción justificada | 5 min |
+| Paso | Qué | Tiempo | En clase |
+|---|---|---|---|
+| T1 + T2 | Crear (init, plan, apply) e idempotencia | 10 min | **Obligatorio** |
+| T3 | Un cambio en el código | 6 min | **Obligatorio** |
+| T4 | Drift: alguien cambió algo a mano | 2 min | Lo muestra el docente; usted lo repite en casa |
+| T5 | El estado guarda secretos | 8 min | **Obligatorio** |
+| S1 | Checkov sobre una nube mal configurada | 12 min | **Obligatorio** |
+| S2 | Corregir antes de desplegar | 15 min | **Obligatorio**: en clase, al menos **dos** de las seis correcciones |
+| S3 | Una política propia | 8 min | Lo muestra el docente; usted lo hace en casa |
+| S4 | Excepción justificada | 5 min | En casa |
+
+Lo obligatorio cabe en la clase si llega con la **preparación hecha** (abajo). Lo que queda para la casa está en esta
+misma guía, con todos los comandos.
 
 > **Advertencia.** La carpeta `nube` describe recursos de Azure con malas configuraciones a propósito. **No se
 > despliega**: solo se analiza. No ejecute `terraform apply` en esa carpeta.
 
-**Antes de la clase (tarea previa, 20 min)**
+**Antes de la clase (tarea previa, 20 a 30 min). Es lo que más tiempo ahorra.**
 
 1. Lea la **Guía de reforzamiento de infraestructura como código**.
-2. Instale Terraform: `winget install Hashicorp.Terraform`, cierre PowerShell, abra otra ventana y compruebe con
-   `terraform -version`.
-3. Con Docker Desktop abierto, descargue las imágenes: `docker pull nginx:1.27-alpine` y
-   `docker pull bridgecrew/checkov:3.3.29`.
-4. Descomprima `Laboratorio_sesion_7_IaC_archivos.zip` en una carpeta, por ejemplo `C:\curso\iac`. Debe tener las
-   carpetas `iac-basico`, `nube` y `politicas`.
+2. Descomprima `Laboratorio_sesion_7_IaC_archivos.zip` en una carpeta, por ejemplo `C:\curso\iac`. Debe tener las
+   carpetas `iac-basico`, `nube` y `politicas`, y el script `preparar.ps1`.
+3. Con Docker Desktop abierto, ejecute el script de preparación en esa carpeta:
+
+   ```powershell
+   cd C:\curso\iac
+   Get-ChildItem -Recurse -File | Unblock-File
+   Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+   .\preparar.ps1
+   ```
+
+   Instala Terraform si no lo tiene (sin permisos de administrador), descarga las imágenes de nginx y Checkov, y
+   prueba todo con una copia de `iac-basico`. Al final debe decir **Listo para la clase**. Si algo sale en rojo,
+   corríjalo o envíe al docente el archivo `preparar-<fecha>.log` que deja en la carpeta.
+4. Cierre PowerShell y abra una ventana nueva: así toma el `PATH` con Terraform.
 
 Todos los comandos son de **PowerShell**.
 
@@ -41,7 +52,7 @@ Todos los comandos son de **PowerShell**.
 cd C:\curso\iac\iac-basico
 ```
 
-### T1 · Crear (8 min)
+### T1 · Crear (8 min) · obligatorio
 
 ```powershell
 terraform init
@@ -53,7 +64,7 @@ terraform apply
 
 **Responda:** el plan decía `2 to add`. ¿Cuáles son los dos recursos? ¿Por qué Terraform creó primero la imagen?
 
-### T2 · Idempotencia (3 min)
+### T2 · Idempotencia (2 min) · obligatorio
 
 ```powershell
 terraform apply
@@ -61,7 +72,7 @@ terraform apply
 
 Debe decir **No changes**. Un script con `docker run` habría fallado o creado otro contenedor.
 
-### T3 · Un cambio en el código (6 min)
+### T3 · Un cambio en el código (6 min) · obligatorio
 
 En `main.tf`, cambie `default = 8081` por `default = 8082` y ejecute:
 
@@ -74,7 +85,7 @@ abra `http://localhost:8082`.
 
 **Responda:** si el recurso fuera una base de datos, ¿qué le preocuparía de un `-/+`?
 
-### T4 · Drift (5 min)
+### T4 · Drift (lo muestra el docente; en casa, 5 min)
 
 Alguien «arregla algo» por fuera del código:
 
@@ -86,7 +97,7 @@ terraform plan
 El plan propone crear el contenedor otra vez: Terraform comparó el código con la realidad. Aplique con
 `terraform apply`.
 
-### T5 · El estado guarda secretos (8 min)
+### T5 · El estado guarda secretos (8 min) · obligatorio
 
 `main.tf` tiene una variable `clave_admin` marcada como `sensitive`. En el plan aparece como `(sensitive value)`.
 Ahora busque esa clave en el archivo de estado y en el contenedor:
@@ -114,7 +125,7 @@ cd C:\curso\iac
 function checkov { docker run --rm -v "${PWD}:/src" -w /src bridgecrew/checkov:3.3.29 --compact --quiet @args }
 ```
 
-### S1 · Checkov sobre una nube mal configurada (12 min)
+### S1 · Checkov sobre una nube mal configurada (12 min) · obligatorio
 
 Abra `nube\main.tf` y lea los comentarios: es la nube de una tienda, con cuatro partes (almacenamiento, red, base de
 datos y bóveda). Después:
@@ -138,9 +149,9 @@ Total de checks fallidos: **____**
 **Responda:** ¿Checkov marcó la clave de SQL escrita en el código? ¿Qué herramienta del pipeline la habría
 encontrado seguro?
 
-### S2 · Corregir antes de desplegar (15 min)
+### S2 · Corregir antes de desplegar (15 min) · obligatorio
 
-Corrija en `nube\main.tf` **al menos cinco** de estos problemas:
+Corrija en `nube\main.tf` **al menos dos** de estos problemas en clase (los demás, en casa):
 
 1. Almacenamiento: `min_tls_version = "TLS1_2"`, `enable_https_traffic_only = true` y
    `allow_nested_items_to_be_public = false`.
@@ -170,7 +181,7 @@ Antes: ____ · Después: ____
 > Nada de esto se desplegó. El problema se encontró y se corrigió **en el código**, que es donde corregir cuesta
 > menos. En un equipo real, esto pasa en el pull request.
 
-### S3 · Una política propia (8 min)
+### S3 · Una política propia (lo muestra el docente; en casa, 8 min)
 
 Las reglas de Checkov son generales. Su organización tiene además las suyas. En `politicas` hay dos:
 
@@ -199,7 +210,7 @@ cd ..
 
 **Responda:** lea `politicas\puertos_localhost.yaml`. ¿Qué significan las dos condiciones unidas por `or`?
 
-### S4 · Excepción justificada (5 min)
+### S4 · Excepción justificada (en casa, 5 min)
 
 A veces un hallazgo se acepta: por ejemplo, la tienda de desarrollo no necesita almacenamiento replicado en otra
 región. Elija **un** hallazgo que su equipo aceptaría en desarrollo y agregue la excepción **dentro** del recurso:
@@ -232,9 +243,13 @@ terraform destroy
 
 ## Problemas frecuentes
 
+Si no alcanzó a hacer la preparación, `.\preparar.ps1` también sirve al empezar la clase (tarda de 5 a 15 minutos
+según su internet). Mientras corre, siga la pantalla del docente.
+
+
 | Síntoma | Solución |
 |---|---|
-| `terraform` no se reconoce | Cierre PowerShell y abra otra ventana después de instalarlo. Si sigue: `winget install Hashicorp.Terraform` |
+| `terraform` no se reconoce | Cierre PowerShell y abra otra ventana después de `preparar.ps1`. Si sigue, ejecute de nuevo `.\preparar.ps1` o `$env:PATH = "$HOME\.local\bin;$env:PATH"` |
 | `terraform init` no descarga el proveedor | Necesita internet. Si la red de la UCV lo bloquea, use la red de su casa o del celular |
 | `Error: Cannot connect to the Docker daemon` o `npipe` | Abra Docker Desktop y espere a que diga *Engine running* |
 | `port is already allocated` | Otro contenedor usa ese puerto: `docker ps` y cambie `default` por otro puerto |

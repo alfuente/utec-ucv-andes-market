@@ -75,6 +75,19 @@ la evidencia: la va a necesitar en la demo.
 
 No hace falta tener los 18 puntos. Hace falta saber **cuáles faltan y por qué**.
 
+**Núcleo mínimo** (si el tiempo no le alcanza, asegure estos seis y explique el resto en la Wiki):
+
+| # | Qué | Por qué es el mínimo |
+|---|---|---|
+| 1 | Secretos (Gitleaks) | Es la entrada del atacante en el TTX |
+| 2 | SAST (Semgrep y SonarQube) | La capa que todos ya tienen andando |
+| 3 | Dependencias y SBOM (Trivy) | Cadena de suministro |
+| 9 | `main` con PR obligatorio y build validation | Sin esto, el pipeline es opcional |
+| 15 | Tres hallazgos en Boards con dueño y fecha | Es el plan que presenta |
+| 18 | Decisión sobre el gate | Es la pregunta que le van a hacer |
+
+Lo demás (contenedores, Kubernetes, DAST, IaC, operación) suma, pero no es obligatorio para presentar.
+
 ### La página de la Wiki
 
 Cree la página `Pipeline seguro` en la Wiki de su proyecto con esta tabla completa (copie las cuatro tablas de

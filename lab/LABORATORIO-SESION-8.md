@@ -17,32 +17,39 @@ atacamos la tienda y comprobamos qué vemos y qué no.
                                                               └──────────┘
 ```
 
-| Paso | Qué hace | Tiempo |
-|---|---|---|
-| 0 | Tarea previa: descargar las imágenes | antes |
-| D1 | Levantar el stack de observabilidad | 10 min |
-| D2 | Andes Market con logs JSON y primera consulta | 10 min |
-| D3 | Atacar la tienda e investigar con LogQL | 15 min |
-| D4 | Alertas: las del equipo y una propia | 15 min |
-| D5 | Lo que el log no debería guardar | 10 min |
-| D6 | Log de auditoría de Azure DevOps | 5 min |
+| Paso | Qué hace | Tiempo | En clase |
+|---|---|---|---|
+| 0 | Tarea previa: `preparar.ps1` descarga, construye y prueba todo | antes | **Imprescindible** |
+| D1 | Levantar el stack de observabilidad | 10 min | **Obligatorio** |
+| D2 | Andes Market con logs JSON y primera consulta | 10 min | **Obligatorio** |
+| D3 | Atacar la tienda e investigar con LogQL | 15 min | **Obligatorio** (ataques 1, 3 y 4; el 2 y el 5, en casa) |
+| D4a | Las alertas del equipo | 5 min | **Obligatorio** |
+| D4b | Una alerta propia en Grafana | 10 min | La muestra el docente; usted la hace en casa |
+| D5 | Lo que el log no debería guardar | 10 min | **Obligatorio** |
+| D6 | Log de auditoría de Azure DevOps | 5 min | Lo muestra el docente |
 
 Todo se ejecuta en **PowerShell** desde la raíz del repositorio, con Docker Desktop abierto.
 
 ---
 
-## 0 · Tarea previa (antes de la clase, 45 min)
+## 0 · Tarea previa (antes de la clase, 45 min). Sin esto no alcanza el tiempo
 
-1. Lea la **Guía de reforzamiento de observabilidad** (35 min). En clase no se escriben consultas desde cero: se
+1. Lea la **Guía de reforzamiento de observabilidad** (25 min). En clase no se escriben consultas desde cero: se
    leen y se completan las que vienen en esta guía.
-2. Su repo debe estar en la versión 2 del código (`lab\LABORATORIO-ALUMNOS.md`). Después, descargue las imágenes:
+2. Su repo debe estar en la versión 2 del código (`lab\LABORATORIO-ALUMNOS.md`), con los archivos de la sesión 8
+   copiados encima. Con Docker Desktop abierto, desde la raíz del repositorio:
 
 ```powershell
-docker compose -p obs -f lab\observabilidad\docker-compose.yml pull     # ~1,2 GB: Loki, Alloy, Prometheus, Grafana
-docker compose -p andes build                                           # si no tiene las imágenes de la sesión 6
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\lab\observabilidad\preparar.ps1
 ```
 
-Memoria: Andes Market (con SQL Server) más este stack usan unos 4 GB. Apague SonarQube y kind si están encendidos:
+El script descarga el stack (~1,2 GB), construye Andes Market (la primera vez, de 10 a 20 minutos), lo levanta,
+comprueba que la tienda responde y que sus logs llegan a Loki, y lo apaga. Debe terminar en **Listo para la clase**.
+Si algo sale en rojo, envíe al docente el archivo `preparar-sesion8-<fecha>.log` que deja en la raíz del repo.
+
+Memoria: Andes Market (con SQL Server) más este stack usan unos 4 GB. El día de la clase, apague SonarQube, kind y
+Headlamp si están encendidos:
 
 ```powershell
 docker compose -f lab\sonarqube\docker-compose.yml stop
@@ -104,7 +111,7 @@ vea aparecer las peticiones.
 
 ---
 
-## D3 · Atacar la tienda e investigar (15 min)
+## D3 · Atacar la tienda e investigar (15 min) · obligatorio: ataques 1, 3 y 4
 
 ```powershell
 .\lab\observabilidad\simular-ataque.ps1          # ~3 minutos, cinco ataques en secuencia
@@ -112,8 +119,8 @@ vea aparecer las peticiones.
 
 Si PowerShell bloquea el script: `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`.
 
-Mientras corre, mire el tablero *Andes Market · Seguridad*. Al terminar, complete la tabla buscando cada ataque en
-**Explore**. Use el rango de tiempo con la hora de inicio que mostró el script.
+Mientras corre, mire el tablero *Andes Market · Seguridad*. Al terminar, complete la tabla buscando en **Explore** al
+menos los ataques **1, 3 y 4** (el 2 y el 5 quedan para la casa). Use el rango de tiempo con la hora de inicio que mostró el script.
 
 | # | Ataque | Servicio donde se ve | Consulta LogQL que usó | Evidencia (una línea) | ¿Funcionó el ataque? |
 |---|---|---|---|---|---|
@@ -157,7 +164,7 @@ Invoke-RestMethod http://localhost:9090/api/v1/alerts | ForEach-Object { $_.data
 Lea en `reglas.yml` la nota sobre `increase()`. Repita solo la fuerza bruta (`-Escenario FuerzaBruta`) y observe
 cuánto tarda la alerta en encenderse y en apagarse.
 
-### D4b · Una alerta propia en Grafana (10 min)
+### D4b · Una alerta propia en Grafana (la muestra el docente; en casa, 10 min)
 
 El incidente del ataque 3 es la respuesta **200** del backoffice para una cliente. Ninguna regla del equipo lo
 detecta. Créela en Grafana:
@@ -176,7 +183,7 @@ detecta. Créela en Grafana:
 
 ---
 
-## D5 · Lo que el log no debería guardar (10 min)
+## D5 · Lo que el log no debería guardar (10 min) · obligatorio
 
 Abra el panel *Logins fallidos: ¿qué estamos guardando?* y ejecute:
 
@@ -203,7 +210,7 @@ docker compose -p andes -f docker-compose.yml -f lab\observabilidad\docker-compo
 
 ---
 
-## D6 · Log de auditoría de Azure DevOps (5 min)
+## D6 · Log de auditoría de Azure DevOps (lo muestra el docente)
 
 *Organization settings → Auditing*. Requiere una organización conectada a Microsoft Entra ID, la política
 *Log Audit Events* activa y permiso para ver el log. Si su organización no cumple alguna de las tres, el docente lo
@@ -222,10 +229,14 @@ haría llegar a este Grafana o a un SIEM? (pista: *Auditing → Streams*).
 
 ## Entregable
 
-1. La tabla de D3 completa.
-2. Captura de `/alerts` con al menos tres alertas en *Firing*, y de la regla `BackofficeAccedido` disparada.
-3. Respuestas de D4 y D5, con las dos líneas de código corregidas.
-4. Un evento del log de auditoría de Azure DevOps (D6) y la alerta que propone.
+Mínimo (lo obligatorio de la clase):
+
+1. La tabla de D3 con los ataques 1, 3 y 4.
+2. Captura de `/alerts` con al menos tres alertas en *Firing* (el script lanza los cinco ataques igual).
+3. Respuestas de D5, con las dos líneas de código corregidas.
+
+Para ir más allá (en casa): los ataques 2 y 5 de la tabla, la regla `BackofficeAccedido` disparada (D4b) y un evento
+del log de auditoría de Azure DevOps con la alerta que propone (D6).
 
 ## Limpieza
 
