@@ -20,7 +20,8 @@ $src = (Get-Location).Path
 $res = Join-Path $src '.resultados-ensayo'
 New-Item -ItemType Directory -Force -Path $res | Out-Null
 # En Linux y macOS los contenedores escriben con su usuario; en Windows (Docker Desktop) no hace falta
-$u = if ($IsWindows) { @() } else { @('-u', "$(id -u):$(id -g)") }
+# Windows PowerShell 5.1 no define $IsWindows: se usa también $env:OS
+$u = if ($IsWindows -or ($env:OS -eq 'Windows_NT')) { @() } else { @('-u', "$(id -u):$(id -g)") }
 
 # Versiones de las imágenes: las mismas que fija pipelines/seguridad.yml
 $yml = Get-Content pipelines/seguridad.yml -Raw

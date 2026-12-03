@@ -27,10 +27,10 @@ $enWindows = $IsWindows -or ($env:OS -eq 'Windows_NT')
 if ($enWindows) { $so = 'windows'; $ext = '.exe' } elseif ($IsMacOS) { $so = 'darwin'; $ext = '' } else { $so = 'linux'; $ext = '' }
 $arq = if ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64') { 'arm64' } else { 'amd64' }
 if (-not (Get-Command kind -ErrorAction SilentlyContinue)) {
-    Invoke-WebRequest "https://kind.sigs.k8s.io/dl/$kindVersion/kind-$so-$arq" -OutFile (Join-Path $bin "kind$ext")
+    Invoke-WebRequest "https://kind.sigs.k8s.io/dl/$kindVersion/kind-$so-$arq" -OutFile (Join-Path $bin "kind$ext") -UseBasicParsing
 }
 if (-not (Get-Command kubectl -ErrorAction SilentlyContinue)) {
-    Invoke-WebRequest "https://dl.k8s.io/release/$kubectlVersion/bin/$so/$arq/kubectl$ext" -OutFile (Join-Path $bin "kubectl$ext")
+    Invoke-WebRequest "https://dl.k8s.io/release/$kubectlVersion/bin/$so/$arq/kubectl$ext" -OutFile (Join-Path $bin "kubectl$ext") -UseBasicParsing
 }
 if (-not $enWindows) { chmod +x (Join-Path $bin 'kind') (Join-Path $bin 'kubectl') }
 
