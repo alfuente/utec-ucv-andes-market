@@ -58,3 +58,12 @@ groups:
         labels: { severidad: media, tipo: errores }
         annotations:
           resumen: "{{ $labels.servicio }} devolvió más de 3 errores 5xx en 2 minutos"
+
+  - name: falco-tiempo-de-ejecucion
+    rules:
+      - alert: FalcoComportamientoSospechoso
+        expr: sum by (falco_prioridad) (increase(loki_process_custom_falco_evento_total{falco_prioridad=~"Notice|Warning|Error|Critical|Alert|Emergency"}[2m])) > 0
+        labels: { severidad: alta, tipo: tiempo-de-ejecucion }
+        annotations:
+          resumen: "Falco detectó comportamiento sospechoso en un contenedor (prioridad {{ $labels.falco_prioridad }})"
+          accion: "Grafana > Explore: {proyecto=\"falco\"} | json   (campos rule, priority y output)"

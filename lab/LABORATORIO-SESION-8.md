@@ -25,9 +25,20 @@ atacamos la tienda y comprobamos qué vemos y qué no.
 | D3 | Atacar la tienda e investigar con LogQL | 15 min | **Obligatorio** (ataques 1, 3 y 4; el 2 y el 5, en casa) |
 | D4a | Las alertas del equipo | 5 min | **Obligatorio** |
 | D4b | Una alerta propia en Grafana | 10 min | La muestra el docente; usted la hace en casa |
-| D5 | Lo que el log no debería guardar | 10 min | **Obligatorio** |
+| D5 | Lo que el log no debería guardar | 10 min | En casa (el docente lo muestra en la demo inicial) |
 | D6 | Log de auditoría de Azure DevOps | 5 min | Lo muestra el docente |
 | Demo | Los mismos eventos buscados en Elastic (Kibana) | 5 min | La muestra el docente; en casa: `lab\observabilidad\elastic\demo-elastic.ps1` |
+
+**Demostraciones del docente en esta sesión** (antes y después del laboratorio):
+
+1. **El pipeline completo**: las siete capas sobre Andes Market (secretos, SAST, dependencias, contenedores,
+   Kubernetes, DAST e IaC) más SonarQube, en modo observación (`seguridad-ci/demo-completo-andes-market.yml`).
+2. **Con quality gates**: la misma ejecución con el gate activo; qué capas fallan y un PR que no se puede completar.
+3. **Falco**: detección en tiempo de ejecución (una consola dentro de un contenedor, la lectura de `/etc/shadow`) y
+   cómo esos eventos llegan a Loki y disparan una alerta en Prometheus, igual que los logs de la tienda.
+4. **Elastic**: los mismos eventos en Kibana.
+
+La idea que las une: el pipeline revisa **antes** de desplegar; la observabilidad y Falco vigilan **después**.
 
 Todo se ejecuta en **PowerShell** desde la raíz del repositorio, con Docker Desktop abierto.
 
@@ -184,7 +195,7 @@ detecta. Créela en Grafana:
 
 ---
 
-## D5 · Lo que el log no debería guardar (10 min) · obligatorio
+## D5 · Lo que el log no debería guardar (en casa, 10 min)
 
 Abra el panel *Logins fallidos: ¿qué estamos guardando?* y ejecute:
 
@@ -228,6 +239,29 @@ haría llegar a este Grafana o a un SIEM? (pista: *Auditing → Streams*).
 
 ---
 
+## Demostración · Falco: lo que pasa dentro del contenedor (docente, 10 min)
+
+Ningún escáner del pipeline ve lo que ocurre **después** de desplegar: alguien que abre una consola dentro de un
+contenedor, lee `/etc/shadow` o ejecuta un binario que no estaba en la imagen. **Falco** observa las llamadas al
+sistema de todos los contenedores y avisa. En este laboratorio sus eventos entran por el mismo camino que los logs de
+Andes Market: Alloy → Loki → contador → alerta `FalcoComportamientoSospechoso` en Prometheus.
+
+Para repetirla en casa (con el stack y Andes Market arriba):
+
+```powershell
+.\lab\observabilidad\falco\demo-falco.ps1            # levanta Falco y comprueba su sonda
+.\lab\observabilidad\falco\demo-falco.ps1 -Disparar  # provoca eventos y los muestra
+docker exec -it andes-identity-1 sh                    # «Terminal shell in container» (salga con exit)
+.\lab\observabilidad\falco\demo-falco.ps1 -Detener
+```
+
+En Grafana > Explore > Loki: `{proyecto="falco"} | json`.
+
+Pregunta: ¿qué capa del pipeline habría evitado que alguien entre a ese contenedor, y cuál solo lo detecta? (Pista:
+imagen sin shell, usuario no root, `readOnlyRootFilesystem`, como en la sesión 6.)
+
+---
+
 ## Demostración · Los mismos eventos en Elastic (docente, 5 min)
 
 Grafana y Loki no son la única opción: muchas organizaciones usan **Elastic** (Elasticsearch para guardar y buscar,
@@ -258,7 +292,7 @@ Mínimo (lo obligatorio de la clase):
 
 1. La tabla de D3 con los ataques 1, 3 y 4.
 2. Captura de `/alerts` con al menos tres alertas en *Firing* (el script lanza los cinco ataques igual).
-3. Respuestas de D5, con las dos líneas de código corregidas.
+3. Respuestas de D5 (en casa), con las dos líneas de código corregidas.
 
 Para ir más allá (en casa): los ataques 2 y 5 de la tabla, la regla `BackofficeAccedido` disparada (D4b) y un evento
 del log de auditoría de Azure DevOps con la alerta que propone (D6).

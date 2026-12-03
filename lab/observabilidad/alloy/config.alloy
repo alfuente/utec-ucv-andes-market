@@ -74,7 +74,25 @@ loki.process "seguridad" {
     }
   }
 
+  // Falco (demo de la sesión 8): cada evento es una línea JSON con la regla y la prioridad
+  stage.match {
+    selector = "{proyecto=\"falco\"}"
+
+    stage.json {
+      expressions = { falco_regla = "rule", falco_prioridad = "priority" }
+    }
+    stage.labels {
+      values = { falco_prioridad = "" }
+    }
+  }
+
   stage.metrics {
+    metric.counter {
+      name        = "falco_evento_total"
+      description = "Eventos de Falco (comportamiento sospechoso en contenedores)"
+      source      = "falco_regla"
+      action      = "inc"
+    }
     metric.counter {
       name        = "login_fallido_total"
       description = "Logins fallidos registrados por identity"

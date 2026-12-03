@@ -1,0 +1,24 @@
+# Falco · detección en tiempo de ejecución (sesión 8, demo del docente)
+# Falco observa las llamadas al sistema de TODOS los contenedores del equipo (shell dentro de un contenedor,
+# lectura de /etc/shadow, binarios nuevos...) y escribe cada evento como una línea JSON. Alloy recoge esas líneas
+# igual que los logs de Andes Market: llegan a Loki con {proyecto="falco"} y Prometheus alerta con
+# FalcoComportamientoSospechoso. Así Falco pasa a ser una fuente más de la observabilidad.
+#
+# Uso: .\lab\observabilidad\falco\demo-falco.ps1   (con el stack «obs» y Andes Market arriba)
+# Necesita privilegios para cargar su sonda eBPF moderna en el kernel de Docker Desktop. Solo para laboratorio.
+services:
+  falco:
+    image: falcosecurity/falco:0.44.1
+    privileged: true
+    volumes:
+      - /var/run/docker.sock:/host/var/run/docker.sock
+      - /proc:/host/proc:ro
+      - /etc:/host/etc:ro
+    command:
+      - falco
+      - -o
+      - json_output=true
+      - -o
+      - json_include_output_property=true
+      - -o
+      - json_include_tags_property=true

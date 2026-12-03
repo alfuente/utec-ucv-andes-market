@@ -1,0 +1,195 @@
+# Pipeline COMPLETO de demostración (sesión 8): todas las capas sobre Andes Market, con políticas propias de IaC
+# y DAST contra la tienda local. Se usa en dos pasadas:
+#   1) Run sin marcar el quality gate  -> todo en observación: cada capa avisa cuántos hallazgos habrían bloqueado.
+#   2) Run con «Activar el quality gate» -> las capas con hallazgos críticos o altos fallan (rojo).
+# Láncelo la NOCHE ANTERIOR (con las 8 imágenes tarda bastante) y muestre las ejecuciones ya terminadas.
+# Requisitos: agente del pool Andes-Lab con Docker, grupo de variables «sonarqube» y, para DAST, Andes Market
+# corriendo en el mismo equipo del agente (docker compose -p andes up -d) en http://localhost:8080.
+# Cree el pipeline con: Pipelines → New pipeline → su repo → Existing Azure Pipelines YAML file →
+#   /seguridad-ci/demo-completo-andes-market.yml   (nómbrelo «andes-market-seguridad-completo»)
+# (c) Alejandro Fuentes de la Hoz · Curso DevSecOps UCV 2026
+
+trigger: none          # no corre con cada commit
+pr: none               # en Azure Repos, la validación de PR se agrega como política de rama OPCIONAL (ver README)
+
+# schedules:           # descomente para una ejecución nocturna (no ocupa la cola en horario de trabajo)
+# - cron: "0 5 * * 1-5"  # 02:00 en Chile/Perú (UTC-3/UTC-5 según la fecha; el cron va en UTC)
+#   displayName: Nocturno
+#   branches: { include: [ main ] }
+#   always: true
+
+parameters:
+- name: bloquear
+  displayName: Activar el quality gate en esta ejecución (solo afecta a este pipeline)
+  type: boolean
+  default: false
+- { name: capaSecretos,     displayName: "Capa 1 · Secretos (sesión 4)",       type: boolean, default: true }
+- { name: capaSast,         displayName: "Capa 2 · SAST (sesión 4)",           type: boolean, default: true }
+- { name: capaSca,          displayName: "Capa 3 · Dependencias (sesión 4)",   type: boolean, default: true }
+- { name: capaContenedores, displayName: "Capa 4 · Contenedores (sesión 5)",   type: boolean, default: true }
+- { name: capaKubernetes,   displayName: "Capa 5 · Kubernetes (sesión 5)",     type: boolean, default: true }
+- { name: capaIac,          displayName: "Capa 7 · IaC con Checkov (sesión 7)",  type: boolean, default: true }
+- { name: capaSonar,        displayName: "Resultados en SonarQube (sesión 5)",   type: boolean, default: true }
+- { name: capaDast,         displayName: "Capa 6 · DAST contra un ambiente de prueba", type: boolean, default: true }
+- name: urlDast
+  displayName: URL del ambiente de prueba para DAST (sin datos reales; "-" = no ejecutar)
+  type: string
+  default: "http://host.docker.internal:8080"    # Andes Market local, visto desde el contenedor de ZAP del agente
+
+pool:
+  name: Andes-Lab      # pool propio. Con agentes de Microsoft use «vmImage: ubuntu-latest»
+                       # (SonarQube tiene que ser alcanzable desde el agente; si no, quedan los artefactos)
+
+variables:
+- group: sonarqube     # SONAR_URL, SONAR_TOKEN (secreta), SONAR_PROYECTO y GATE_ACTIVO
+- name: CODIGO         # código que se revisa
+  value: $(Build.SourcesDirectory)
+- name: KIT            # carpeta del kit (scripts)
+  value: $(Build.SourcesDirectory)/seguridad-ci
+- name: RES
+  value: $(Build.ArtifactStagingDirectory)/resultados
+- name: IMG_GITLEAKS
+  value: zricethezav/gitleaks:v8.30.0
+- name: IMG_SEMGREP
+  value: semgrep/semgrep:1.181.0
+- name: IMG_TRIVY
+  value: aquasec/trivy:0.76.0
+- name: IMG_HADOLINT
+  value: hadolint/hadolint:v2.15.0
+- name: IMG_KUBESCAPE
+  value: quay.io/kubescape/kubescape-cli:v4.0.15
+- name: IMG_CHECKOV
+  value: bridgecrew/checkov:3.3.29
+- name: IMG_SONAR_SCANNER
+  value: sonarsource/sonar-scanner-cli:11
+- name: IMG_ZAP
+  value: ghcr.io/zaproxy/zaproxy:2.17.0
+- name: IMG_DOTNET_SDK
+  value: mcr.microsoft.com/dotnet/sdk:8.0
+
+stages:
+- ${{ if parameters.capaSecretos }}:
+  - stage: Secretos
+    displayName: 1 · Secretos
+    dependsOn: []
+    jobs:
+    - template: capas/secretos.yml
+      parameters:
+        modo: mismo-repo
+        bloquear: ${{ parameters.bloquear }}
+
+- ${{ if parameters.capaSast }}:
+  - stage: SAST
+    displayName: 2 · Código propio (SAST)
+    dependsOn: []
+    jobs:
+    - template: capas/sast.yml
+      parameters:
+        modo: mismo-repo
+        bloquear: ${{ parameters.bloquear }}
+        reglas: --config p/csharp --config p/owasp-top-ten
+
+- ${{ if parameters.capaSca }}:
+  - stage: SCA
+    displayName: 3 · Dependencias (SCA + SBOM)
+    dependsOn: []
+    jobs:
+    - template: capas/sca.yml
+      parameters:
+        modo: mismo-repo
+        bloquear: ${{ parameters.bloquear }}
+        solucion: src/AndesMarket.sln
+
+- ${{ if parameters.capaContenedores }}:
+  - stage: Contenedores
+    displayName: 4 · Contenedores
+    dependsOn: []
+    jobs:
+    - template: capas/contenedores.yml
+      parameters:
+        modo: mismo-repo
+        bloquear: ${{ parameters.bloquear }}
+        imagenes:
+        - nombre: web
+          dockerfile: src/Web/Dockerfile
+          contexto: src/Web
+        - nombre: gateway
+          dockerfile: src/Gateway/Dockerfile
+          contexto: src/Gateway
+        - nombre: identity
+          dockerfile: src/Services/Identity/Dockerfile
+          contexto: src/Services/Identity
+        - nombre: catalog
+          dockerfile: src/Services/Catalog/Dockerfile
+          contexto: src/Services/Catalog
+        - nombre: orders
+          dockerfile: src/Services/Orders/Dockerfile
+          contexto: src/Services/Orders
+        - nombre: payments
+          dockerfile: src/Services/Payments/Dockerfile
+          contexto: src/Services/Payments
+        - nombre: documents
+          dockerfile: src/Services/Documents/Dockerfile
+          contexto: src/Services/Documents
+        - nombre: notifications
+          dockerfile: src/Services/Notifications/Dockerfile
+          contexto: src/Services/Notifications
+
+- ${{ if parameters.capaKubernetes }}:
+  - stage: Kubernetes
+    displayName: 5 · Kubernetes
+    dependsOn: []
+    jobs:
+    - template: capas/kubernetes.yml
+      parameters:
+        modo: mismo-repo
+        bloquear: ${{ parameters.bloquear }}
+        manifiestos: deploy/k8s
+        helmChart: false
+
+- ${{ if and(parameters.capaDast, ne(parameters.urlDast, '-')) }}:
+  - stage: DAST
+    displayName: 6 · DAST (ambiente de prueba)
+    dependsOn: []
+    jobs:
+    - template: capas/dast.yml
+      parameters:
+        modo: mismo-repo
+        bloquear: ${{ parameters.bloquear }}
+        url: ${{ parameters.urlDast }}
+
+- ${{ if parameters.capaIac }}:
+  - stage: IaC
+    displayName: 7 · IaC (Checkov)
+    dependsOn: []
+    jobs:
+    - template: capas/iac.yml
+      parameters:
+        modo: mismo-repo
+        bloquear: ${{ parameters.bloquear }}
+        directorios: 'deploy/infra iac/terraform-docker deploy/k8s'
+        politicas: 'iac/politicas'                                  # políticas propias de la organización
+        bloqueantes: 'CKV2_ANDES_1,CKV2_ANDES_2'                    # solo estas rompen el pipeline con el gate activo
+
+- ${{ if parameters.capaSonar }}:
+  - stage: SonarQube
+    displayName: Resultados en SonarQube
+    dependsOn:                                                      # espera a las capas que se ejecutaron
+    - ${{ if parameters.capaSecretos }}:
+      - Secretos
+    - ${{ if parameters.capaSast }}:
+      - SAST
+    - ${{ if parameters.capaSca }}:
+      - SCA
+    - ${{ if parameters.capaContenedores }}:
+      - Contenedores
+    - ${{ if parameters.capaKubernetes }}:
+      - Kubernetes
+    - ${{ if parameters.capaIac }}:
+      - IaC
+    condition: not(canceled())                                      # corre aunque alguna capa haya fallado
+    jobs:
+    - template: capas/sonarqube.yml
+      parameters:
+        modo: mismo-repo
+        bloquear: ${{ parameters.bloquear }}
