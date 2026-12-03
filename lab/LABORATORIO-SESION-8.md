@@ -25,18 +25,22 @@ atacamos la tienda y comprobamos qué vemos y qué no.
 | D3 | Atacar la tienda e investigar con LogQL | 15 min | **Obligatorio** (ataques 1, 3 y 4; el 2 y el 5, en casa) |
 | D4a | Las alertas del equipo | 5 min | **Obligatorio** |
 | D4b | Una alerta propia en Grafana | 10 min | La muestra el docente; usted la hace en casa |
-| D5 | Lo que el log no debería guardar | 10 min | En casa (el docente lo muestra en la demo inicial) |
+| D5 | Lo que el log no debería guardar | 10 min | **Obligatorio** |
 | D6 | Log de auditoría de Azure DevOps | 5 min | Lo muestra el docente |
 | Demo | Los mismos eventos buscados en Elastic (Kibana) | 5 min | La muestra el docente; en casa: `lab\observabilidad\elastic\demo-elastic.ps1` |
 
-**Demostraciones del docente en esta sesión** (antes y después del laboratorio):
+**Esta sesión dura hasta las 17:35 (hora de Perú)** para incluir las demostraciones del docente, antes y después del
+laboratorio:
 
 1. **El pipeline completo**: las siete capas sobre Andes Market (secretos, SAST, dependencias, contenedores,
    Kubernetes, DAST e IaC) más SonarQube, en modo observación (`seguridad-ci/demo-completo-andes-market.yml`).
-2. **Con quality gates**: la misma ejecución con el gate activo; qué capas fallan y un PR que no se puede completar.
-3. **Falco**: detección en tiempo de ejecución (una consola dentro de un contenedor, la lectura de `/etc/shadow`) y
+2. **Con quality gates**: la misma ejecución con el gate activo; qué capas fallan (entre ellas **Checkov** con las
+   políticas propias) y un PR que no se puede completar.
+3. **Snyk** (plan gratuito, solo sobre Andes Market): qué agrega una herramienta comercial frente a Trivy y Semgrep,
+   y qué cuidar antes de usarla en una empresa (licencia, límites y que el código se analiza en su nube).
+4. **Falco**: detección en tiempo de ejecución (una consola dentro de un contenedor, la lectura de `/etc/shadow`) y
    cómo esos eventos llegan a Loki y disparan una alerta en Prometheus, igual que los logs de la tienda.
-4. **Elastic**: los mismos eventos en Kibana.
+5. **Elastic**: los mismos eventos en Kibana.
 
 La idea que las une: el pipeline revisa **antes** de desplegar; la observabilidad y Falco vigilan **después**.
 
@@ -195,7 +199,7 @@ detecta. Créela en Grafana:
 
 ---
 
-## D5 · Lo que el log no debería guardar (en casa, 10 min)
+## D5 · Lo que el log no debería guardar (10 min) · obligatorio
 
 Abra el panel *Logins fallidos: ¿qué estamos guardando?* y ejecute:
 
@@ -292,7 +296,7 @@ Mínimo (lo obligatorio de la clase):
 
 1. La tabla de D3 con los ataques 1, 3 y 4.
 2. Captura de `/alerts` con al menos tres alertas en *Firing* (el script lanza los cinco ataques igual).
-3. Respuestas de D5 (en casa), con las dos líneas de código corregidas.
+3. Respuestas de D5, con las dos líneas de código corregidas.
 
 Para ir más allá (en casa): los ataques 2 y 5 de la tabla, la regla `BackofficeAccedido` disparada (D4b) y un evento
 del log de auditoría de Azure DevOps con la alerta que propone (D6).
