@@ -3,8 +3,8 @@
 
 # Laboratorio de la sesión 9 · respuesta ante incidentes
 
-**Viernes 11 de diciembre (por confirmar) · 15:00 a 16:55 (Lima)** · Tema 14 · primer bloque de la clase larga
-(la sesión 10 sigue a las 17:05, después de una pausa de 10 minutos)
+**Práctica opcional · Tema 14 · después de la clase del viernes 11 de diciembre.** El docente muestra parte de estas
+evidencias en el debrief del TTX; aquí puede recorrer el incidente completo a su ritmo.
 
 Lunes 7 de diciembre, 08:55. La guardia de turno encuentra una alerta del domingo de madrugada: el servicio
 `notifications` de **producción** está llamando a la IP de metadatos de Azure y a un dominio desconocido. Ustedes son

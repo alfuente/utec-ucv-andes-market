@@ -1,6 +1,6 @@
 # Sesión 9 · Ejercicio de mesa (TTX exprés) · Ransomware en Comercial Andina S.A.C.
 
-(c) Alejandro Fuentes de la Hoz · Curso DevSecOps UCV 2026 · viernes 11 de diciembre · 15:00 a 16:55 (Lima)
+(c) Alejandro Fuentes de la Hoz · Curso DevSecOps UCV 2026 · viernes 11 de diciembre · 15:35 a 17:15 (Lima)
 
 Viernes 17:35. Una distribuidora peruana de consumo masivo deja de facturar: sus archivos están cifrados y una nota
 exige un rescate. Ustedes son el **comité de crisis**. Tienen poco tiempo, información incompleta y un escenario que
@@ -9,15 +9,16 @@ cambia mientras deciden.
 Esta es la versión **exprés**: seis decisiones, de 3 a 4 minutos cada una, con sorpresas. Lo que se mide es la
 **calidad de la decisión y la coordinación** del comité, no la respuesta técnica perfecta.
 
-| Hora | Qué pasa |
+| Hora (Lima) | Qué pasa |
 |---|---|
-| 15:00 | Reglas, escenario, grupos y roles |
-| 15:10 | Cada grupo a su sala: preparar la bitácora y leer las tarjetas de rol (3 min) |
-| 15:13 | **El ejercicio**: seis injects y sorpresas, contra el reloj |
-| 15:50 | Vuelta a la sala principal: tablero de puntajes |
-| 15:55 | Discusión guiada: qué decidimos, qué costó y cómo entró el atacante, con una **demostración del ataque a la cadena de suministro** sobre evidencias reales (PR, pipeline y auditoría) |
-| 16:20 | Reflexión individual en la bitácora (componente individual; si no la termina, hasta el domingo 13/12) |
-| 16:40 | Cierre y pausa antes del taller final |
+| 15:00 | Antes del ejercicio: demostraciones del docente (gate de Checkov, Falco, alertas y Elastic) |
+| 15:35 | Reglas, escenario, grupos y roles |
+| 15:43 | Cada grupo a su sala: abrir la **sala de crisis**, preparar la bitácora y leer las tarjetas de rol (3 min) |
+| 15:48 | **El ejercicio**: seis injects y sorpresas, contra el reloj |
+| 16:25 | Vuelta a la sala principal: tablero de puntajes |
+| 16:30 | Discusión guiada: qué decidimos, qué costó y cómo entró el atacante, con una **demostración del ataque a la cadena de suministro** sobre evidencias reales (PR, pipeline y auditoría) |
+| 17:00 | Reflexión individual en la bitácora (componente individual; si no la termina, hasta el domingo 13/12) |
+| 17:15 | Pausa; el taller final empieza a las 17:25 |
 
 **Antes de la clase:** lea la **Guía de reforzamiento de respuesta ante incidentes** y téngala a mano, sobre todo las
 secciones 5 a 8.
@@ -88,12 +89,20 @@ cliente ahora? *Trampa:* promociones para «cambiar el foco» o borrar comentari
 
 ### Cómo llegan los injects
 
-Todos los grupos trabajan sobre la misma planilla compartida, **Bitácora TTX**:
+Los injects llegan por la **sala de crisis**, una página web que el docente comparte en el chat, y las decisiones se
+registran en la planilla compartida **Bitácora TTX**:
 
-- La hoja **Injects** la llena el docente: cuando empieza un inject, aparece ahí el texto con sus opciones. También
-  llega un aviso a su sala.
-- Cada grupo trabaja en **su** hoja (*Grupo 1*, *Grupo 2*…): integrantes y roles, una fila por decisión (letra, hora,
-  rol que la anunció y por qué), una bitácora libre y, al final, la reflexión individual.
+1. Al entrar a su sala, abra la sala de crisis, elija **su grupo** (Grupo 1, 2, 3…) y lea el escenario y las tarjetas
+   de rol.
+2. Cuando empieza un inject, el docente envía a todas las salas un mensaje con una **palabra clave**. Escríbanla en la
+   página y aparece el inject: la hora simulada, el rol que decide, la pregunta, las opciones A a D y un **reloj**.
+3. Las sorpresas llegan igual, con su propia palabra. Si llega una mientras corre un inject, el reloj de ese inject
+   sigue corriendo.
+4. Cada grupo registra en **su** hoja de la Bitácora (*Grupo 1*, *Grupo 2*…): integrantes y roles, una fila por
+   decisión (letra, hora, rol que la anunció y por qué), una bitácora libre y, al final, la reflexión individual.
+
+Basta con que una persona por grupo comparta la página en pantalla, pero todos pueden abrirla. Si la página no
+carga, el docente pega el inject en el chat de la sala.
 
 ### Puntaje
 
@@ -103,7 +112,7 @@ puntajes se comparan en el cierre.
 
 ---
 
-## La reflexión individual (16:20 a 16:35)
+## La reflexión individual (17:00 a 17:15)
 
 Cada integrante completa su fila en la sección **Reflexión individual** de la hoja de su grupo:
 
