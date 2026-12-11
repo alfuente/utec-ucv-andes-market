@@ -1,7 +1,7 @@
 # Laboratorio de la sesión 10 · taller final: su pipeline seguro
 
-**Viernes 11 de diciembre · 17:25 a 19:00 (Lima)** · Tema 15 · segundo bloque de la clase larga
-(empieza después de la sesión 9 y una pausa de 10 minutos)
+**Viernes 11 de diciembre · 17:20 a 19:00 (Lima)** · Tema 15 · segundo bloque de la clase larga
+(empieza después del ejercicio de ransomware, la pausa y las demostraciones del docente)
 
 La última sesión es de ustedes: cada **pareja** muestra **en 4 minutos** el pipeline seguro de su módulo (o de
 Andes Market), qué encontró y qué va a hacer con eso. Es la presentación del entregable **E5** del plan de
@@ -9,12 +9,12 @@ evaluación. El trabajo de consolidación se hace **antes** de la clase.
 
 | Hora | Bloque |
 |---|---|
-| 17:25 | Apertura y orden de presentación |
-| 17:30 | Presentaciones: 4 minutos por equipo + 2 de preguntas (una a cada integrante) |
-| 18:12 | Holgura para presentaciones que se reintentan |
-| 18:17 | Coevaluación en el formulario (5 min) |
-| 18:22 | Síntesis del curso y hoja de ruta |
-| 18:37 | Retroalimentación general, encuesta y cierre |
+| 17:20 | Apertura y orden de presentación |
+| 17:25 | Presentaciones: 4 minutos por equipo + 2 de preguntas (una a cada integrante) |
+| 18:07 | Holgura para presentaciones que se reintentan |
+| 18:12 | Coevaluación en el formulario (5 min) |
+| 18:17 | Síntesis del curso y hoja de ruta |
+| 18:32 | Retroalimentación general, encuesta y cierre |
 
 **Fechas del plan de evaluación que tocan esta sesión** (23:59, hora de Perú; ninguna vence un día de clase):
 

@@ -1,6 +1,6 @@
 # Sesión 9 · Ejercicio de mesa (TTX exprés) · Ransomware en Comercial Andina S.A.C.
 
-(c) Alejandro Fuentes de la Hoz · Curso DevSecOps UCV 2026 · viernes 11 de diciembre · 15:35 a 17:15 (Lima)
+(c) Alejandro Fuentes de la Hoz · Curso DevSecOps UCV 2026 · viernes 11 de diciembre · 15:00 a 16:40 (Lima)
 
 Viernes 17:35. Una distribuidora peruana de consumo masivo deja de facturar: sus archivos están cifrados y una nota
 exige un rescate. Ustedes son el **comité de crisis**. Tienen poco tiempo, información incompleta y un escenario que
@@ -11,14 +11,13 @@ Esta es la versión **exprés**: seis decisiones, de 3 a 4 minutos cada una, con
 
 | Hora (Lima) | Qué pasa |
 |---|---|
-| 15:00 | Antes del ejercicio: demostraciones del docente (gate de Checkov, Falco, alertas y Elastic) |
-| 15:35 | Reglas, escenario, grupos y roles |
-| 15:43 | Cada grupo a su sala: abrir la **sala de crisis**, preparar la bitácora y leer las tarjetas de rol (3 min) |
-| 15:48 | **El ejercicio**: seis injects y sorpresas, contra el reloj |
-| 16:25 | Vuelta a la sala principal: tablero de puntajes |
-| 16:30 | Discusión guiada: qué decidimos, qué costó y cómo entró el atacante, con una **demostración del ataque a la cadena de suministro** sobre evidencias reales (PR, pipeline y auditoría) |
-| 17:00 | Reflexión individual en la bitácora (componente individual; si no la termina, hasta el domingo 13/12) |
-| 17:15 | Pausa; el taller final empieza a las 17:25 |
+| 15:00 | Reglas, escenario, grupos y roles |
+| 15:08 | Cada grupo a su sala: abrir la **sala de crisis**, preparar la bitácora y leer las tarjetas de rol (3 min) |
+| 15:13 | **El ejercicio**: seis injects y sorpresas, contra el reloj |
+| 15:50 | Vuelta a la sala principal: tablero de puntajes |
+| 15:55 | Discusión guiada: qué decidimos, qué costó y cómo entró el atacante, con una **demostración del ataque a la cadena de suministro** sobre evidencias reales (PR, pipeline y auditoría) |
+| 16:25 | Reflexión individual en la bitácora (componente individual; si no la termina, hasta el domingo 13/12) |
+| 16:40 | Pausa; a las 16:50, demostraciones del docente (gate de Checkov, Falco, alertas y Elastic) y a las 17:20, el taller final |
 
 **Antes de la clase:** lea la **Guía de reforzamiento de respuesta ante incidentes** y téngala a mano, sobre todo las
 secciones 5 a 8.
@@ -112,7 +111,7 @@ puntajes se comparan en el cierre.
 
 ---
 
-## La reflexión individual (17:00 a 17:15)
+## La reflexión individual (16:25 a 16:40)
 
 Cada integrante completa su fila en la sección **Reflexión individual** de la hoja de su grupo:
 
